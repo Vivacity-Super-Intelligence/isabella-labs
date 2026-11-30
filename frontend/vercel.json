@@ -4,7 +4,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [{"source":"/discovery","destination":"/laboratory","permanent":false}],
-  "headers": [{"source":"/runtime/:path*","headers":[
+  "headers": [
+    {"source":"/admin","headers":[{"key":"X-Robots-Tag","value":"noindex, nofollow"},{"key":"Cache-Control","value":"private, no-store"}]},
+    {"source":"/runtime/:path*","headers":[
     {"key":"Cache-Control","value":"private, no-store"},
     {"key":"x-vercel-enable-rewrite-caching","value":"0"}
   ]}],

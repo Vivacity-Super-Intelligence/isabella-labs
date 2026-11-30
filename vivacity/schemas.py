@@ -627,6 +627,25 @@ class EventResponse(Schema):
     details: dict
 
 
+class ExportJoint(Schema):
+    name: str
+    type: Literal['revolute', 'prismatic']
+    unit: Literal['rad', 'm']
+    qpos_address: int
+    limits: list[float] | None
+
+
+class ExportSample(Schema):
+    time_s: float
+    positions: list[float]
+
+
+class BranchMotion(Schema):
+    availability: str
+    joints: list[ExportJoint]
+    samples: list[ExportSample]
+
+
 class BranchExport(Schema):
     schema_version: Literal['vivacity.branch/1.0'] = 'vivacity.branch/1.0'
     experiment_id: str
@@ -636,6 +655,9 @@ class BranchExport(Schema):
     simulator_version: str
     initial_configuration: dict
     initial_state_reference: str
+    world_revision: int | None = None
+    robot_model: str | None = None
+    motion: BranchMotion | None = None
     state_encoding: str
     initial_state: dict
     final_state: dict | None

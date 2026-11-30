@@ -239,3 +239,10 @@
   .workspace-run-bar { gap: 8px; }
   .workspace-time-bar { flex-wrap: wrap; }
 }
+
+.branch-downloads{display:grid;justify-items:start;gap:7px;padding:7px 0;min-width:0}
+.branch-downloads details{min-width:0;width:100%}
+.branch-downloads details>*{margin:5px 0}
+.branch-downloads label{display:grid;gap:5px;font-size:.85rem}
+.branch-downloads select{width:100%}
+.branch-downloads .branch-hash{overflow-wrap:anywhere;white-space:normal}

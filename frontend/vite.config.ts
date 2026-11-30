@@ -5,6 +5,10 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig(({mode})=>({
   plugins: [react(), tailwindcss()],
   server: {
+    proxy:{'/runtime':{
+      target:loadEnv(mode,'.','VITE_').VITE_API_BASE_URL??'http://127.0.0.1:8000',
+      changeOrigin:true,rewrite:path=>path.replace(/^\/runtime/,'')
+    }},
     host: '127.0.0.1', port: 5173, strictPort: true,
     // Playwright writes traces/screenshots while the dev server is open.
     // Watching those artifacts caused page reloads in the middle of live trials.

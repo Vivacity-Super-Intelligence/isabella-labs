@@ -4303,6 +4303,433 @@
         }
       }
     },
+    "/v1/admin/login": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Login",
+        "operationId": "login_v1_admin_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/logout": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Logout",
+        "operationId": "logout_v1_admin_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/v1/admin/harness-preview": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Harness Preview",
+        "operationId": "harness_preview_v1_admin_harness_preview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/usage": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Usage",
+        "operationId": "usage_v1_admin_usage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUsage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/forecast/{operation}": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Update Forecast",
+        "operationId": "update_forecast_v1_admin_forecast__operation__put",
+        "parameters": [
+          {
+            "name": "operation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Operation"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ForecastValues"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Values"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUsage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/experiments/{experiment_id}/branches/{branch_id}/firmware": {
+      "post": {
+        "tags": [
+          "firmware"
+        ],
+        "summary": "Create Build",
+        "operationId": "create_build_v1_experiments__experiment_id__branches__branch_id__firmware_post",
+        "parameters": [
+          {
+            "name": "experiment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Experiment Id"
+            }
+          },
+          {
+            "name": "branch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Branch Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirmwareRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmwareStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/experiments/{experiment_id}/branches/{branch_id}/firmware/{build_id}": {
+      "get": {
+        "tags": [
+          "firmware"
+        ],
+        "summary": "Build Status",
+        "operationId": "build_status_v1_experiments__experiment_id__branches__branch_id__firmware__build_id__get",
+        "parameters": [
+          {
+            "name": "experiment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Experiment Id"
+            }
+          },
+          {
+            "name": "branch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Branch Id"
+            }
+          },
+          {
+            "name": "build_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Build Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmwareStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/experiments/{experiment_id}/branches/{branch_id}/firmware/{build_id}/binary": {
+      "get": {
+        "tags": [
+          "firmware"
+        ],
+        "summary": "Download Binary",
+        "operationId": "download_binary_v1_experiments__experiment_id__branches__branch_id__firmware__build_id__binary_get",
+        "parameters": [
+          {
+            "name": "experiment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Experiment Id"
+            }
+          },
+          {
+            "name": "branch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Branch Id"
+            }
+          },
+          {
+            "name": "build_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Build Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/octet-stream": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/firmware-worker/claim": {
+      "post": {
+        "tags": [
+          "firmware"
+        ],
+        "summary": "Claim",
+        "operationId": "claim_v1_firmware_worker_claim_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/FirmwareClaim"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Claim V1 Firmware Worker Claim Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/firmware-worker/{job_id}": {
+      "put": {
+        "tags": [
+          "firmware"
+        ],
+        "summary": "Report",
+        "operationId": "report_v1_firmware_worker__job_id__put",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmwareStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -6754,6 +7181,65 @@
   },
   "components": {
     "schemas": {
+      "AdminLogin": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "AdminLogin"
+      },
+      "AdminUsage": {
+        "properties": {
+          "measured_runs": {
+            "type": "integer",
+            "title": "Measured Runs"
+          },
+          "physics_compute_hours": {
+            "type": "number",
+            "title": "Physics Compute Hours"
+          },
+          "coverage_since_unix_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Since Unix S"
+          },
+          "coverage_scope": {
+            "type": "string",
+            "title": "Coverage Scope"
+          },
+          "team_attribution_available": {
+            "type": "boolean",
+            "title": "Team Attribution Available"
+          },
+          "forecast": {
+            "$ref": "#/components/schemas/ForecastState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_runs",
+          "physics_compute_hours",
+          "coverage_since_unix_s",
+          "coverage_scope",
+          "team_attribution_available",
+          "forecast"
+        ],
+        "title": "AdminUsage"
+      },
       "AgentAction": {
         "properties": {
           "kind": {
@@ -7368,6 +7854,38 @@
             "type": "string",
             "title": "Initial State Reference"
           },
+          "world_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "World Revision"
+          },
+          "robot_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Robot Model"
+          },
+          "motion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BranchMotion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "state_encoding": {
             "type": "string",
             "title": "State Encoding"
@@ -7474,6 +7992,36 @@
           "performance"
         ],
         "title": "BranchExport"
+      },
+      "BranchMotion": {
+        "properties": {
+          "availability": {
+            "type": "string",
+            "title": "Availability"
+          },
+          "joints": {
+            "items": {
+              "$ref": "#/components/schemas/ExportJoint"
+            },
+            "type": "array",
+            "title": "Joints"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/ExportSample"
+            },
+            "type": "array",
+            "title": "Samples"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "availability",
+          "joints",
+          "samples"
+        ],
+        "title": "BranchMotion"
       },
       "BranchResponse": {
         "properties": {
@@ -9291,6 +9839,80 @@
         ],
         "title": "ExperimentResponse"
       },
+      "ExportJoint": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "revolute",
+              "prismatic"
+            ],
+            "title": "Type"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "rad",
+              "m"
+            ],
+            "title": "Unit"
+          },
+          "qpos_address": {
+            "type": "integer",
+            "title": "Qpos Address"
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limits"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "unit",
+          "qpos_address",
+          "limits"
+        ],
+        "title": "ExportJoint"
+      },
+      "ExportSample": {
+        "properties": {
+          "time_s": {
+            "type": "number",
+            "title": "Time S"
+          },
+          "positions": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Positions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "time_s",
+          "positions"
+        ],
+        "title": "ExportSample"
+      },
       "FactoryBenchmarkResponse": {
         "properties": {
           "schema_version": {
@@ -10013,6 +10635,288 @@
         "additionalProperties": false,
         "type": "object",
         "title": "FactorySettings"
+      },
+      "FirmwareClaim": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "esp32",
+              "esp32s3"
+            ],
+            "title": "Target"
+          },
+          "lease": {
+            "type": "string",
+            "title": "Lease"
+          },
+          "source_sha256": {
+            "type": "string",
+            "title": "Source Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "target",
+          "lease",
+          "source_sha256"
+        ],
+        "title": "FirmwareClaim"
+      },
+      "FirmwareManifest": {
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "esp32",
+              "esp32s3"
+            ],
+            "title": "Target"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "esp32-devkit-dio-4mb",
+              "esp32s3-devkit-dio-4mb"
+            ],
+            "title": "Profile"
+          },
+          "idf_version": {
+            "type": "string",
+            "const": "v5.5.4",
+            "title": "Idf Version",
+            "default": "v5.5.4"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "source_sha256": {
+            "type": "string",
+            "title": "Source Sha256"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          },
+          "flash_offset": {
+            "type": "integer",
+            "title": "Flash Offset",
+            "default": 0
+          },
+          "flash_size_bytes": {
+            "type": "integer",
+            "title": "Flash Size Bytes",
+            "default": 4194304
+          },
+          "flash_mode": {
+            "type": "string",
+            "const": "dio",
+            "title": "Flash Mode",
+            "default": "dio"
+          },
+          "bootloader_offset": {
+            "type": "integer",
+            "title": "Bootloader Offset"
+          },
+          "partition_table_offset": {
+            "type": "integer",
+            "title": "Partition Table Offset",
+            "default": 32768
+          },
+          "app_offset": {
+            "type": "integer",
+            "title": "App Offset",
+            "default": 65536
+          },
+          "motion_enabled": {
+            "type": "boolean",
+            "const": false,
+            "title": "Motion Enabled",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "target",
+          "profile",
+          "sha256",
+          "source_sha256",
+          "bytes",
+          "bootloader_offset"
+        ],
+        "title": "FirmwareManifest"
+      },
+      "FirmwareRequest": {
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "esp32",
+              "esp32s3"
+            ],
+            "title": "Target"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target"
+        ],
+        "title": "FirmwareRequest"
+      },
+      "FirmwareStatus": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "esp32",
+              "esp32s3"
+            ],
+            "title": "Target"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "building",
+              "verifying",
+              "ready",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "manifest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FirmwareManifest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "target",
+          "status",
+          "error",
+          "manifest"
+        ],
+        "title": "FirmwareStatus"
+      },
+      "ForecastState": {
+        "properties": {
+          "hours": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Hours"
+          },
+          "runs": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Runs"
+          },
+          "rate_percent": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Rate Percent"
+          },
+          "interval_minutes": {
+            "type": "integer",
+            "enum": [
+              1,
+              60
+            ],
+            "title": "Interval Minutes",
+            "default": 60
+          },
+          "running_since": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running Since"
+          },
+          "projected_hours": {
+            "type": "number",
+            "title": "Projected Hours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hours",
+          "runs",
+          "rate_percent",
+          "projected_hours"
+        ],
+        "title": "ForecastState"
+      },
+      "ForecastValues": {
+        "properties": {
+          "hours": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Hours"
+          },
+          "runs": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Runs"
+          },
+          "rate_percent": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Rate Percent"
+          },
+          "interval_minutes": {
+            "type": "integer",
+            "enum": [
+              1,
+              60
+            ],
+            "title": "Interval Minutes",
+            "default": 60
+          }
+        },
+        "type": "object",
+        "required": [
+          "hours",
+          "runs",
+          "rate_percent"
+        ],
+        "title": "ForecastValues"
       },
       "FulfillmentOrderResponse": {
         "properties": {

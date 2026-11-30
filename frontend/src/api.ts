@@ -31,7 +31,17 @@ const json = (method: string, body?: object, headers: Record<string,string> = {}
 });
 const defaultConfig = (backend: Backend): Dict | undefined => backend==='mujoco'
   ? {task:'pick_place',obstacle_enabled:false,obstacle_position:[.75,-.4,.22]} : undefined;
+const firmwarePath=(eid:string,bid:string)=>'/v1/experiments/'+encodeURIComponent(eid)+'/branches/'+encodeURIComponent(bid)+'/firmware';
 export const api = {
+  buildFirmware:(eid:string,bid:string,target:'esp32'|'esp32s3')=>request<components['schemas']['FirmwareStatus']>(firmwarePath(eid,bid),json('POST',{target})),
+  firmwareStatus:(eid:string,bid:string,id:string)=>request<components['schemas']['FirmwareStatus']>(firmwarePath(eid,bid)+'/'+encodeURIComponent(id)),
+  downloadFirmware:async(eid:string,bid:string,id:string,target:string)=>{
+    const response=await fetchRuntime(API+firmwarePath(eid,bid)+'/'+encodeURIComponent(id)+'/binary',{headers:sessionToken?{'X-Session-Token':sessionToken}:{}});
+    if(!response.ok)await readAPIResponse(response);
+    if(response.headers.get('content-type')?.split(';')[0]!=='application/octet-stream')throw new Error('The runtime did not return a firmware image.');
+    const url=URL.createObjectURL(await response.blob()),link=document.createElement('a');
+    link.href=url;link.download='vivacity-'+target+'-'+id+'.bin';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  },
   createSession: async (backend: Backend, token: string, config?: Dict) => {
     const health=await request<{limits?:{max_physics_trials:number}}>('/health');
     const computeBudget=Math.min(health.limits?.max_physics_trials??12,12);

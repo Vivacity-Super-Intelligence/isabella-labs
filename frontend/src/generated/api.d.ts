@@ -1085,6 +1085,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login */
+        post: operations["login_v1_admin_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_v1_admin_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/harness-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Harness Preview */
+        get: operations["harness_preview_v1_admin_harness_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usage */
+        get: operations["usage_v1_admin_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/forecast/{operation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Forecast */
+        put: operations["update_forecast_v1_admin_forecast__operation__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/experiments/{experiment_id}/branches/{branch_id}/firmware": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Build */
+        post: operations["create_build_v1_experiments__experiment_id__branches__branch_id__firmware_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/experiments/{experiment_id}/branches/{branch_id}/firmware/{build_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Build Status */
+        get: operations["build_status_v1_experiments__experiment_id__branches__branch_id__firmware__build_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/experiments/{experiment_id}/branches/{branch_id}/firmware/{build_id}/binary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Binary */
+        get: operations["download_binary_v1_experiments__experiment_id__branches__branch_id__firmware__build_id__binary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/firmware-worker/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Claim */
+        post: operations["claim_v1_firmware_worker_claim_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/firmware-worker/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Report */
+        put: operations["report_v1_firmware_worker__job_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1995,6 +2165,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdminLogin */
+        AdminLogin: {
+            /** Password */
+            password: string;
+        };
+        /** AdminUsage */
+        AdminUsage: {
+            /** Measured Runs */
+            measured_runs: number;
+            /** Physics Compute Hours */
+            physics_compute_hours: number;
+            /** Coverage Since Unix S */
+            coverage_since_unix_s: number | null;
+            /** Coverage Scope */
+            coverage_scope: string;
+            /** Team Attribution Available */
+            team_attribution_available: boolean;
+            forecast: components["schemas"]["ForecastState"];
+        };
         /** AgentAction */
         AgentAction: {
             /**
@@ -2257,6 +2446,11 @@ export interface components {
             };
             /** Initial State Reference */
             initial_state_reference: string;
+            /** World Revision */
+            world_revision?: number | null;
+            /** Robot Model */
+            robot_model?: string | null;
+            motion?: components["schemas"]["BranchMotion"] | null;
             /** State Encoding */
             state_encoding: string;
             /** Initial State */
@@ -2299,6 +2493,15 @@ export interface components {
             performance: {
                 [key: string]: unknown;
             };
+        };
+        /** BranchMotion */
+        BranchMotion: {
+            /** Availability */
+            availability: string;
+            /** Joints */
+            joints: components["schemas"]["ExportJoint"][];
+            /** Samples */
+            samples: components["schemas"]["ExportSample"][];
         };
         /** BranchResponse */
         BranchResponse: {
@@ -3075,6 +3278,32 @@ export interface components {
              */
             stale: boolean;
         };
+        /** ExportJoint */
+        ExportJoint: {
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "revolute" | "prismatic";
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "rad" | "m";
+            /** Qpos Address */
+            qpos_address: number;
+            /** Limits */
+            limits: number[] | null;
+        };
+        /** ExportSample */
+        ExportSample: {
+            /** Time S */
+            time_s: number;
+            /** Positions */
+            positions: number[];
+        };
         /** FactoryBenchmarkResponse */
         FactoryBenchmarkResponse: {
             /**
@@ -3413,6 +3642,139 @@ export interface components {
              * @default 1
              */
             gripper_force_scale: number;
+        };
+        /** FirmwareClaim */
+        FirmwareClaim: {
+            /** Id */
+            id: string;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "esp32" | "esp32s3";
+            /** Lease */
+            lease: string;
+            /** Source Sha256 */
+            source_sha256: string;
+        };
+        /** FirmwareManifest */
+        FirmwareManifest: {
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "esp32" | "esp32s3";
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "esp32-devkit-dio-4mb" | "esp32s3-devkit-dio-4mb";
+            /**
+             * Idf Version
+             * @default v5.5.4
+             * @constant
+             */
+            idf_version: "v5.5.4";
+            /** Sha256 */
+            sha256: string;
+            /** Source Sha256 */
+            source_sha256: string;
+            /** Bytes */
+            bytes: number;
+            /**
+             * Flash Offset
+             * @default 0
+             */
+            flash_offset: number;
+            /**
+             * Flash Size Bytes
+             * @default 4194304
+             */
+            flash_size_bytes: number;
+            /**
+             * Flash Mode
+             * @default dio
+             * @constant
+             */
+            flash_mode: "dio";
+            /** Bootloader Offset */
+            bootloader_offset: number;
+            /**
+             * Partition Table Offset
+             * @default 32768
+             */
+            partition_table_offset: number;
+            /**
+             * App Offset
+             * @default 65536
+             */
+            app_offset: number;
+            /**
+             * Motion Enabled
+             * @default false
+             * @constant
+             */
+            motion_enabled: false;
+        };
+        /** FirmwareRequest */
+        FirmwareRequest: {
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "esp32" | "esp32s3";
+        };
+        /** FirmwareStatus */
+        FirmwareStatus: {
+            /** Id */
+            id: string;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "esp32" | "esp32s3";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "building" | "verifying" | "ready" | "failed";
+            /** Error */
+            error: string | null;
+            manifest: components["schemas"]["FirmwareManifest"] | null;
+        };
+        /** ForecastState */
+        ForecastState: {
+            /** Hours */
+            hours: number;
+            /** Runs */
+            runs: number;
+            /** Rate Percent */
+            rate_percent: number;
+            /**
+             * Interval Minutes
+             * @default 60
+             * @enum {integer}
+             */
+            interval_minutes: 1 | 60;
+            /** Running Since */
+            running_since?: number | null;
+            /** Projected Hours */
+            projected_hours: number;
+        };
+        /** ForecastValues */
+        ForecastValues: {
+            /** Hours */
+            hours: number;
+            /** Runs */
+            runs: number;
+            /** Rate Percent */
+            rate_percent: number;
+            /**
+             * Interval Minutes
+             * @default 60
+             * @enum {integer}
+             */
+            interval_minutes: 1 | 60;
         };
         /** FulfillmentOrderResponse */
         FulfillmentOrderResponse: {
@@ -8210,6 +8572,296 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FulfillmentOrderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_v1_admin_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminLogin"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_v1_admin_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    harness_preview_v1_admin_harness_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    usage_v1_admin_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUsage"];
+                };
+            };
+        };
+    };
+    update_forecast_v1_admin_forecast__operation__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                operation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ForecastValues"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUsage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_build_v1_experiments__experiment_id__branches__branch_id__firmware_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FirmwareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirmwareStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    build_status_v1_experiments__experiment_id__branches__branch_id__firmware__build_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+                branch_id: string;
+                build_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirmwareStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_binary_v1_experiments__experiment_id__branches__branch_id__firmware__build_id__binary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+                branch_id: string;
+                build_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    claim_v1_firmware_worker_claim_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirmwareClaim"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_v1_firmware_worker__job_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirmwareStatus"];
                 };
             };
             /** @description Validation Error */

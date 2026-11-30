@@ -1,0 +1,59 @@
+"""Translate recorded MuJoCo qpos values through the matching compiled model."""
+import math
+
+import mujoco
+
+
+def motion_document(runtime, experiment, branch):
+    state = branch['initial_state']
+    if experiment['backend'] != 'mujoco':
+        return {'availability': 'not_applicable', 'joints': [], 'samples': []}
+    frames = [frame for frame in branch['trace'] if 'qpos' in frame and 'time' in frame]
+    if not frames:
+        return {'availability': 'no_samples', 'joints': [], 'samples': []}
+    try:
+        model = runtime.backends['mujoco'].fork(state).model
+    except (ValueError, LookupError, RuntimeError):
+        return {'availability': 'original_model_unavailable', 'joints': [], 'samples': []}
+
+    types = {mujoco.mjtJoint.mjJNT_HINGE: ('revolute', 'rad'),
+             mujoco.mjtJoint.mjJNT_SLIDE: ('prismatic', 'm')}
+    actuated = {int(model.actuator_trnid[i, 0]) for i in range(model.nu)
+                if model.actuator_trntype[i] in (mujoco.mjtTrn.mjTRN_JOINT, mujoco.mjtTrn.mjTRN_JOINTINPARENT)}
+    # Franka's two finger joints share a tendon actuator.
+    for i in range(model.nu):
+        if model.actuator_trntype[i] != mujoco.mjtTrn.mjTRN_TENDON:
+            continue
+        tendon = model.actuator_trnid[i, 0]
+        start = model.tendon_adr[tendon]
+        for idx in range(start, start + model.tendon_num[tendon]):
+            if model.wrap_type[idx] == mujoco.mjtWrap.mjWRAP_JOINT:
+                actuated.add(int(model.wrap_objid[idx]))
+
+    joints = []
+    for index in sorted(actuated):
+        kind = types.get(model.jnt_type[index])
+        name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT, index)
+        if kind and name:
+            joints.append({'name': name, 'type': kind[0], 'unit': kind[1],
+                           'qpos_address': int(model.jnt_qposadr[index]),
+                           'limits': model.jnt_range[index].tolist() if model.jnt_limited[index] else None})
+
+    if not joints:
+        return {'availability': 'no_named_actuated_joints', 'joints': [], 'samples': []}
+    if any(len(frame['qpos']) != model.nq for frame in frames):
+        return {'availability': 'incompatible_samples', 'joints': [], 'samples': []}
+
+    samples = []
+    previous = -math.inf
+    for frame in frames:
+        timestamp = float(frame['time'])
+        if timestamp < previous:
+            return {'availability': 'unordered_samples', 'joints': [], 'samples': []}
+        sample = {'time_s': timestamp, 'positions': [frame['qpos'][joint['qpos_address']] for joint in joints]}
+        if timestamp == previous:
+            samples[-1] = sample
+        else:
+            samples.append(sample)
+        previous = timestamp
+    return {'availability': 'recorded', 'joints': joints, 'samples': samples}
