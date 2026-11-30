@@ -17,6 +17,7 @@ async function ensureSession(backend:Backend,storageKey:string,config?:Dict,fres
   if(!pending.has(storageKey)){
     const work=(async()=>{
       const id=get(`${storageKey}:session`),token=get(`${storageKey}:token`);
+      if(id&&token)rememberSimulationSession(id,token);
       if(!fresh&&id&&token){setSessionToken(token);try{return await api.session(id);}catch(e){if(!(e instanceof APIError&&[403,404].includes(e.status)))throw e;}}
       let configured:Awaited<ReturnType<typeof workspaceApi.start>>|null=null;
       if(configurationId){
