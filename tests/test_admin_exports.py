@@ -99,6 +99,8 @@ def test_measured_workspace_exports_and_worker_ownership(tmp_path, configured):
         experiment, branches = await_result(client, owner)
         assert any(branch['evaluation']['success'] for branch in branches)
         branch = next(branch for branch in branches if branch['evaluation']['success'])
+        public = client.get(experiment, headers=owner)
+        assert public.status_code == 200 and 'motion_layout' not in public.json()
         path = experiment + '/branches/' + branch['id']
         assert client.get(path + '/export').status_code == 403
         export = client.get(path + '/export', headers=owner).json()

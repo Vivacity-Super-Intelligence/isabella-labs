@@ -207,7 +207,7 @@ class Runtime:
     def get_experiment(self, eid):
         e = self.store.get('experiments', eid)
         e['stale'] = self.get_world(e['world_id'])['revision'] != e.get('result',{}).get('executed_world_revision',e['revision'])
-        return {k: v for k, v in e.items() if k not in ('snapshot', 'config', 'backend', 'submitted_at')}
+        return {k: v for k, v in e.items() if k not in ('snapshot', 'config', 'backend', 'submitted_at', 'motion_layout')}
 
     def _execute(self, eid):
         wall, cpu = time.perf_counter(), time.process_time()
