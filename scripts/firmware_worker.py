@@ -34,7 +34,10 @@ def run(args, cwd):
 
 
 def check_toolchain():
-    version = run(['idf.py', '--version'], ROOT)
+    # ESP-IDF probes the working directory with Git, which may be a large
+    # Windows checkout when this worker is launched from WSL.
+    with tempfile.TemporaryDirectory(prefix='viva-idf-version-') as directory:
+        version = run(['idf.py', '--version'], directory)
     if version.strip() != f'ESP-IDF {VERSION}':
         raise RuntimeError(f'Firmware builds require ESP-IDF {VERSION}.')
 

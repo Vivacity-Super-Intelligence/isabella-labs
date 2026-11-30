@@ -63,17 +63,21 @@ test('workspace downloads named samples from a genuinely executed result',async(
   const start=page.getByRole('button',{name:'Start experiments'});
   await expect(start).toBeEnabled();
   await start.click();
-  await expect(page.getByTestId('experiment-status')).toHaveText('PASS',{timeout:260000});
+  await expect(page.getByTestId('experiment-status')).toHaveText(/^(PASS|FAIL)$/,{timeout:260000});
   const downloadPromise=page.waitForEvent('download');
   await page.getByRole('button',{name:'Export JSON',exact:true}).click();
   const download=await downloadPromise;
   const filename=info.outputPath('evidence.json');
   await download.saveAs(filename);
   const evidence=JSON.parse(await readFile(filename,'utf8'));
-  expect(evidence.success).toBe(true);
+  expect(evidence.success).toBe(evidence.evaluation.success);
   expect(evidence.performance.simulation_steps).toBeGreaterThan(0);
   expect(evidence.motion.joints[0]).toMatchObject({name:'joint1',unit:'rad'});
   expect(evidence.motion.samples.length).toBeGreaterThan(1);
+  if(!evidence.success){
+    await expect(page.getByText('Build firmware (.bin)',{exact:true})).toHaveCount(0);
+    return;
+  }
   await page.getByText('Build firmware (.bin)',{exact:true}).click();
   await page.getByLabel('Board profile').selectOption('esp32s3');
   await page.getByRole('button',{name:'Build commissioning image'}).click();

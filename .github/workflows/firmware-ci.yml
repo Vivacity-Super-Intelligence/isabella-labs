@@ -1,0 +1,40 @@
+name: ESP32 commissioning images
+on:
+  push:
+    branches: ['codex/admin-firmware-export']
+    paths:
+      - 'firmware/commissioning/**'
+      - 'scripts/firmware_worker.py'
+      - '.github/workflows/firmware-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  commissioning:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.4
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [esp32, esp32s3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile, inspect and merge
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -e
+          . /opt/esp/idf/export.sh
+          mkdir -p evidence
+          EVIDENCE=$(sha256sum vivacity/harness-preview.json | awk '{ print $1 }')
+          python scripts/firmware_worker.py --target "$TARGET" --evidence "$EVIDENCE" --output "evidence/vivacity-$TARGET-commissioning.bin"
+          sha256sum "evidence/vivacity-$TARGET-commissioning.bin" | tee "evidence/vivacity-$TARGET-commissioning.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: commissioning-${{ matrix.target }}
+          path: evidence/
+          retention-days: 7

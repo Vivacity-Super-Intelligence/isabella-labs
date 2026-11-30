@@ -405,7 +405,7 @@ export default function App(){
                 {outcome?.contact_violations?.map((contact,index)=><p key={index}>{contact.bodies.join(' ↔ ')} · {format(contact.penetration_m*1000,2)} mm penetration</p>)}</details>}
               {counters.fully_simulated!==undefined&&<small className="workspace-mono" data-testid="count-fully_simulated">{Number(counters.fully_simulated).toLocaleString()} measured trials</small>}
             </div>
-            {terminal&&selected&&selected.trace.length>0&&<BranchDownloads key={selected.id} branch={selected} robotic={backend==='mujoco'}/>}
+            {terminal&&selected&&<BranchDownloads key={selected.id} branch={selected} robotic={backend==='mujoco'}/>}
             <MeasuredErrorGraph branch={rt.experiment?.stale?undefined:selected} trace={replay?.frames??(rt.experiment?.stale?[]:selected?.trace.filter((frame):frame is RobotFrame=>!!robotFrame(frame))??[])}
               currentTime={replay?replay.frames[0].time+replayPosition:undefined} onSeek={replay?time=>seekReplay(time-replay.frames[0].time):undefined}/>
             <TechnicalInspector events={rt.events} initialized={compatible} running={rt.active} playing={false} branches={branches} select={setBranchId} execution={execution} history={{ids:rt.session?.experiments??[],open:rt.history,disabled:rt.mutating}}/>
