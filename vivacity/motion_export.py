@@ -4,18 +4,7 @@ import math
 import mujoco
 
 
-def motion_document(runtime, experiment, branch):
-    state = branch['initial_state']
-    if experiment['backend'] != 'mujoco':
-        return {'availability': 'not_applicable', 'joints': [], 'samples': []}
-    frames = [frame for frame in branch['trace'] if 'qpos' in frame and 'time' in frame]
-    if not frames:
-        return {'availability': 'no_samples', 'joints': [], 'samples': []}
-    try:
-        model = runtime.backends['mujoco'].fork(state).model
-    except (ValueError, LookupError, RuntimeError):
-        return {'availability': 'original_model_unavailable', 'joints': [], 'samples': []}
-
+def joint_layout(model, model_hash):
     # MuJoCo bindings can expose enums with different hashing semantics across
     # versions. The model arrays always store the underlying integer IDs.
     types = {int(mujoco.mjtJoint.mjJNT_HINGE): ('revolute', 'rad'),
@@ -44,9 +33,23 @@ def motion_document(runtime, experiment, branch):
                            'qpos_address': int(model.jnt_qposadr[index]),
                            'limits': model.jnt_range[index].tolist() if model.jnt_limited[index] else None})
 
+    return {'model_hash': model_hash, 'qpos_size': model.nq, 'joints': joints}
+
+
+def motion_document(experiment, branch):
+    if experiment['backend'] != 'mujoco':
+        return {'availability': 'not_applicable', 'joints': [], 'samples': []}
+    frames = [frame for frame in branch['trace'] if 'qpos' in frame and 'time' in frame]
+    if not frames:
+        return {'availability': 'no_samples', 'joints': [], 'samples': []}
+    layout = experiment.get('motion_layout')
+    if not layout or layout['model_hash'] != branch['initial_state'].get('model_hash'):
+        return {'availability': 'original_model_metadata_unavailable', 'joints': [], 'samples': []}
+    joints = layout['joints']
+
     if not joints:
         return {'availability': 'no_named_actuated_joints', 'joints': [], 'samples': []}
-    if any(len(frame['qpos']) != model.nq for frame in frames):
+    if any(len(frame['qpos']) != layout['qpos_size'] for frame in frames):
         return {'availability': 'incompatible_samples', 'joints': [], 'samples': []}
 
     samples = []

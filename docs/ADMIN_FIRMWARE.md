@@ -5,8 +5,9 @@
 Select a recorded result in the robotics workspace. `Export JSON` downloads its
 evaluation, configuration and world revision, model hash, recorded frames and named
 motion samples. Joint metadata comes from the matching compiled MuJoCo model and
-includes units, limits and sample-column addresses. If that model is unavailable,
-the export retains the raw frames and reports why named motion is unavailable.
+includes units, limits and sample-column addresses. The runtime records the mapping
+at simulation time so downloads need no new model compilation. Older results with
+no recorded mapping retain the raw frames and report the metadata as unavailable.
 
 **Build firmware (.bin)** is offered for successful MuJoCo branches with measured steps.
 Pick Classic ESP32 or ESP32-S3 for the supported 4 MiB DIO development-board profile.

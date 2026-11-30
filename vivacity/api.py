@@ -17,7 +17,6 @@ from .humanoids import HumanoidFramesResponse, HumanoidModelResponse, HumanoidTr
 from .workspace import owner as workspace_owner
 from .admin_api import router as admin_router, init_admin
 from .firmware_api import router as firmware_router, init_firmware
-from .motion_export import motion_document
 
 
 def create_app(database=None):
@@ -360,14 +359,7 @@ def create_app(database=None):
     @app.get('/v1/experiments/{experiment_id}/branches/{branch_id}/export', response_model=BranchExport)
     def export_branch(experiment_id: str, branch_id: str):
         from fastapi.responses import JSONResponse
-        runtime = app.state.runtime
-        evidence = runtime.export_branch(experiment_id, branch_id)
-        experiment = runtime.store.get('experiments', experiment_id)
-        branch = runtime.store.get('branches', branch_id)
-        evidence['world_revision'] = int(branch['parent_state_reference'].split(':')[1])
-        evidence['robot_model'] = branch['initial_state'].get('config', {}).get('robot_model', 'panda') if experiment['backend'] == 'mujoco' else None
-        evidence['motion'] = motion_document(runtime, experiment, branch)
-        result = BranchExport.model_validate(evidence)
+        result=BranchExport.model_validate(app.state.runtime.export_branch(experiment_id,branch_id))
         return JSONResponse(result.model_dump(),headers={'Content-Disposition':f'attachment; filename="vivacity-{result.branch_id}.json"'})
 
     @app.post('/v1/worlds/{world_id}/commit', response_model=WorldResponse)

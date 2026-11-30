@@ -222,6 +222,9 @@ class Runtime:
             self.store.put('experiments', e); self.store.event(eid, 'running')
             backend = self.backends[e['backend']]
             instance = backend.fork(e['snapshot'])
+            if e['backend'] == 'mujoco':
+                from .motion_export import joint_layout
+                e['motion_layout'] = joint_layout(instance.model, instance.model_hash)
             self.publish_live(eid, e['world_id'], 'observing', backend.observe(instance))
             policy = HostedPolicy() if e['request']['policy'] == 'llm' else DeterministicPolicy()
             settings, reasoning = policy.propose(backend.observe(instance), backend.action_schema, e['request'])
@@ -617,7 +620,11 @@ class Runtime:
         b=self.store.get('branches',bid)
         if b['experiment_id']!=eid:
             raise Conflict('branch does not belong to this experiment')
+        from .motion_export import motion_document
         state=b['initial_state']
+        revision = int(b['parent_state_reference'].split(':')[1])
+        robot = state['config'].get('robot_model', 'panda') if e['backend'] == 'mujoco' else None
+        motion = motion_document(e, b)
         completed=next((ev['details'].get('timestamp_unix_s') for ev in self.store.events(eid) if ev['kind']=='branch_completed' and ev['details'].get('branch_id')==bid),None)
         world_type = 'physical_pick_and_place' if e['backend']=='mujoco' and e['config'].get('task')=='pick_place' else {'mujoco':'object_pregrasp','scipy':'invisible_planet','cloth':'constrained_single_fold'}[e['backend']]
-        return {'schema_version':'vivacity.branch/1.0','experiment_id':eid,'branch_id':bid,'world_type':world_type,'simulation_backend':'mujoco' if e['backend']=='cloth' else e['backend'],'simulator_version':state['version'],'initial_configuration':deepcopy(e['config']),'initial_state_reference':b['parent_state_reference'],'state_encoding':'JSON serialization of mjSTATE_INTEGRATION, not a native binary .mjb file' if e['backend'] in ('mujoco','cloth') else 'JSON numerical observations and fitted-model state','initial_state':state,'final_state':b['final_state'],'action':b['action'],'recorded_frames':b['trace'],'evaluation':b['evaluation'],'constraint_violations':b['evaluation'].get('contact_violations',[]),'success':b['evaluation']['success'],'seed':state['seed'],'configuration_sha256':hashlib.sha256(encode(e['config']).encode()).hexdigest(),'model_hash':state.get('model_hash'),'timestamps':{'submitted_unix_s':e['submitted_at'],'branch_completed_unix_s':completed},'performance':b['performance']}
+        return {'schema_version':'vivacity.branch/1.0','experiment_id':eid,'branch_id':bid,'world_type':world_type,'simulation_backend':'mujoco' if e['backend']=='cloth' else e['backend'],'simulator_version':state['version'],'initial_configuration':deepcopy(e['config']),'initial_state_reference':b['parent_state_reference'],'world_revision':revision,'robot_model':robot,'motion':motion,'state_encoding':'JSON serialization of mjSTATE_INTEGRATION, not a native binary .mjb file' if e['backend'] in ('mujoco','cloth') else 'JSON numerical observations and fitted-model state','initial_state':state,'final_state':b['final_state'],'action':b['action'],'recorded_frames':b['trace'],'evaluation':b['evaluation'],'constraint_violations':b['evaluation'].get('contact_violations',[]),'success':b['evaluation']['success'],'seed':state['seed'],'configuration_sha256':hashlib.sha256(encode(e['config']).encode()).hexdigest(),'model_hash':state.get('model_hash'),'timestamps':{'submitted_unix_s':e['submitted_at'],'branch_completed_unix_s':completed},'performance':b['performance']}

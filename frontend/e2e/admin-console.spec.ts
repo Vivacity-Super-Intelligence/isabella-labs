@@ -59,6 +59,13 @@ test('mobile login and dashboard reflow at 360px with reduced motion',async({pag
 
 test('workspace downloads named samples from a genuinely executed result',async({page},info)=>{
   test.skip(process.env.VIVACITY_RUN_REAL_WORKSPACE!=='1','Enable local physics jobs explicitly.');
+  if(new URL(origin).hostname==='127.0.0.1'){
+    // Run the same backend controller without deliberate live pacing on CI.
+    await page.route('**/v1/sessions',async route=>{
+      if(route.request().method()!=='POST')return route.continue();
+      await route.continue({postData:{...route.request().postDataJSON(),realtime_execution:false}});
+    });
+  }
   await page.goto(origin+'/workspace');
   const start=page.getByRole('button',{name:'Start experiments'});
   await expect(start).toBeEnabled();
