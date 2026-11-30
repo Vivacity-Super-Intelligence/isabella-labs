@@ -30,7 +30,7 @@ jobs:
           set -e
           . /opt/esp/idf/export.sh
           mkdir -p evidence
-          EVIDENCE=$(git ls-files -z firmware/commissioning | xargs -0 sha256sum | sha256sum | awk '{ print $1 }')
+          EVIDENCE=$(find firmware/commissioning -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | awk '{ print $1 }')
           python scripts/firmware_worker.py --target "$TARGET" --evidence "$EVIDENCE" --output "evidence/vivacity-$TARGET-commissioning.bin"
           sha256sum "evidence/vivacity-$TARGET-commissioning.bin" | tee "evidence/vivacity-$TARGET-commissioning.sha256"
       - uses: actions/upload-artifact@v4
