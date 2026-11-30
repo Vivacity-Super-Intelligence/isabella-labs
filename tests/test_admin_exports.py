@@ -29,15 +29,11 @@ def test_private_admin_restart_growth_and_expiry(tmp_path, configured, monkeypat
     path = tmp_path / 'private.sqlite'
     with TestClient(create_app(path)) as client:
         assert client.get('/v1/admin/usage').status_code == 401
-        assert client.get('/v1/admin/harness-preview').status_code == 401
         assert client.post('/v1/admin/login', json={'password': PASSWORD}, headers={'Origin': 'https://example.com'}).status_code == 403
         active = signin(client)
         assert active.status_code == 204 and 'HttpOnly' in active.headers['set-cookie']
         cookie = client.cookies[COOKIE]
-        data = client.get('/v1/admin/harness-preview').json()
-        assert data['cases'][0]['evaluation']['success']
-        assert data['cases'][1]['evaluation']['status'] == 'dropped_object'
-        assert len(data['cases'][1]['frames']) == 48
+        assert client.get('/v1/admin/harness-preview').status_code == 404
 
         values = {'hours': 100, 'runs': 12, 'rate_percent': 10, 'interval_minutes': 1}
         assert client.put('/v1/admin/forecast/start', json=values).status_code == 403

@@ -8,10 +8,8 @@ import secrets
 import time
 from typing import Literal
 from urllib.parse import urlsplit
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from .storage import encode
@@ -193,12 +191,6 @@ def snapshot(db, now):
     return AdminUsage(measured_runs=runs, physics_compute_hours=hours, coverage_since_unix_s=since,
                       coverage_scope='Retained MuJoCo workspace experiment records with measured physics steps. Imported-robot, humanoid, and standalone factory trials are outside this total.',
                       team_attribution_available=False, forecast=forecast(db, now, runs, hours))
-
-
-@router.get('/harness-preview', dependencies=[Depends(authenticated)])
-def harness_preview():
-    return FileResponse(Path(__file__).parent / 'harness-preview.json',
-                        media_type='application/json', headers={'Cache-Control': 'private, no-store' })
 
 
 @router.get('/usage', response_model=AdminUsage, dependencies=[Depends(authenticated)])

@@ -4351,25 +4351,6 @@
         }
       }
     },
-    "/v1/admin/harness-preview": {
-      "get": {
-        "tags": [
-          "admin"
-        ],
-        "summary": "Harness Preview",
-        "operationId": "harness_preview_v1_admin_harness_preview_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/admin/usage": {
       "get": {
         "tags": [

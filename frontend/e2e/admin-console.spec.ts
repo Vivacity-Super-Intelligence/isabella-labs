@@ -6,27 +6,15 @@ const origin=process.env.VIVACITY_QA_ADMIN_URL??'http://127.0.0.1:5187';
 
 test.skip(!password,'Start the local admin test runtime and set VIVACITY_QA_ADMIN_PASSWORD.');
 
-test('private dashboard checks usage, saves a forecast and replays measured runs',async({page})=>{
+test('private dashboard checks usage and saves a forecast',async({page})=>{
   await page.goto(origin+'/admin');
   await expect(page.getByRole('heading',{name:'Operator console'})).toBeVisible();
-  expect((await page.request.get(origin+'/runtime/v1/admin/harness-preview')).status()).toBe(401);
+  expect((await page.request.get(origin+'/runtime/v1/admin/usage')).status()).toBe(401);
   await page.getByLabel('Dashboard password').fill(password!);
   await page.getByLabel('Dashboard password').press('Enter');
-  await expect(page.getByRole('heading',{name:'The Vivacity Harness'})).toBeVisible();
-  await expect(page.getByText('PASS · Placement verified')).toBeVisible();
-  await expect(page.locator('canvas')).toBeVisible({timeout:25000});
-  await page.getByRole('button',{name:'Play recorded run'}).click();
-  const recordedFrame=page.getByRole('slider',{name:'Recorded frame'});
-  await expect(recordedFrame).not.toHaveValue('0');
-  await page.getByRole('button',{name:'Pause recorded run'}).click();
-  await page.getByLabel('Gripper setup').selectOption('1');
-  await expect(page.getByText('FAIL · Object dropped')).toBeVisible();
-  await page.getByRole('button',{name:'Compare both runs'}).click();
-  await expect(page.getByText(/Failed · [\d,]+ steps/)).toBeVisible();
-  await page.getByRole('button',{name:'Python SDK'}).click();
-  await expect(page.getByText('Proposed interface')).toBeVisible();
-  await page.getByRole('button',{name:'CLI',exact:true}).click();
-  await expect(page.getByText(/vivacity run inspect/)).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Simulation usage'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Measured usage'})).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(0);
   await page.getByLabel('Starting hours').fill('27.5');
   await page.getByLabel('Forecast runs').fill('42');
   await page.getByLabel('Growth (%)').fill('5');
@@ -49,8 +37,8 @@ test('mobile login and dashboard reflow at 360px with reduced motion',async({pag
   await page.goto(origin+'/admin');
   await page.getByLabel('Dashboard password').fill(password!);
   await page.getByRole('button',{name:'Open dashboard'}).click();
-  await expect(page.getByRole('heading',{name:'The Vivacity Harness'})).toBeVisible();
-  await expect(page.getByText('PASS · Placement verified')).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Simulation usage'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Usage forecast'})).toBeVisible();
   const sizes=await page.evaluate(()=>({content:document.documentElement.scrollWidth,viewport:innerWidth}));
   expect(sizes.content).toBeLessThanOrEqual(sizes.viewport);
   await expect(page.getByRole('heading',{name:'Measured usage'})).toBeVisible();

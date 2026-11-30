@@ -65,7 +65,6 @@ requests. The API limits active jobs and applies bounded artifact retention.
 
 ```powershell
 python -m pytest -q tests/test_admin_exports.py tests/test_api.py
-python -m scripts.build_harness_fixture
 python -m scripts.export_openapi
 npm --prefix frontend run generate:api
 npm --prefix frontend run build
