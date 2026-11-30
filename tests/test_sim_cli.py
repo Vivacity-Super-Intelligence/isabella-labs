@@ -1,0 +1,82 @@
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+CLI_PATH = Path(__file__).resolve().parents[1] / 'cli' / 'vivacity_cli.py'
+SPEC = importlib.util.spec_from_file_location('vivacity_cli', CLI_PATH)
+cli = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(cli)
+
+
+@pytest.fixture(autouse=True)
+def local_home(tmp_path, monkeypatch):
+    monkeypatch.setenv('VIVACITY_CLI_HOME', str(tmp_path / 'records'))
+
+
+def write_archive(path, records):
+    path.write_text(json.dumps({'schema_version': cli.HISTORY_SCHEMA,
+                                'runtime': 'https://demo.tryvivacity.com/runtime',
+                                'records': records, 'unavailable': ['One source expired.']}), encoding='utf-8')
+
+
+def test_import_and_inspect_without_copying_credentials(tmp_path, capsys):
+    archive = tmp_path / 'browser.json'
+    example = {'id': 'test-run-1', 'kind': 'workspace', 'status': 'completed',
+               'backend': 'mujoco', 'measurements': {'simulation_steps': 42, 'authorization': 123},
+               'success': True, 'session_token': 'example-capability-should-not-be-copied'}
+    write_archive(archive, [example])
+    assert cli.main(['import', str(archive)]) == 0
+    assert cli.main(['import', str(archive)]) == 0
+    assert len(cli.history()) == 1
+    assert cli.main(['inspect', 'test-run']) == 0
+    text = capsys.readouterr().out
+    assert '42' in text and 'One source expired.' in text
+    assert 'session_token' not in text and 'example-capability' not in text
+    assert cli.inspect('test-run-1')['measurements'] == {'simulation_steps': 42}
+
+
+def test_reject_malformed_archive_atomically(tmp_path):
+    archive = tmp_path / 'invalid.json'
+    write_archive(archive, [
+        {'id': 'valid', 'kind': 'workspace', 'status': 'completed'},
+        {'id': '../../not-a-run', 'kind': 'workspace', 'status': 'completed'},
+    ])
+    assert cli.main(['import', str(archive)]) == 1
+    assert cli.history() == []
+
+
+def test_commands_and_runtime_url_rules(capsys):
+    assert cli.main(['commands']) == 0
+    help_text = capsys.readouterr().out
+    assert all(item in help_text for item in ('history', 'runtimes', 'doctor', 'import', 'run'))
+    assert cli.main(['--runtime', 'http://192.0.2.1', 'doctor']) == 1
+    assert cli.runtime_url('http://127.0.0.1:8000/') == 'http://127.0.0.1:8000'
+    assert cli.runtime_url('https://demo.tryvivacity.com/runtime') == cli.DEFAULT_RUNTIME
+    with pytest.raises(ValueError, match='runtime URL'):
+        cli.runtime_url({'url': 'https://example.com'})
+
+
+def test_run_persists_measured_failure(monkeypatch):
+    class Client:
+        def __init__(self, origin, token):
+            self.origin = origin
+            assert len(token) == 64
+
+        def request(self, path, payload=None, **kwargs):
+            if path == '/health':
+                return {'backends': {'mujoco': '3.15.0'}}
+            if path == '/v1/sessions':
+                assert payload['realtime_execution'] is False
+                return {'id': 'local-session', 'status': 'completed', 'experiment_id': 'case-19', 'started_unix_s': 50}
+            if path == '/v1/experiments/case-19':
+                return {'status': 'completed', 'result': {'execution_evaluation':
+                        {'success': False, 'status': 'collision_failure'}}, 'performance': {'simulation_steps': 19}}
+            raise AssertionError(path)
+
+    monkeypatch.setattr(cli, 'RuntimeClient', Client)
+    assert cli.main(['run', 'reach']) == 1
+    record = cli.inspect('case-19')
+    assert record['success'] is False and record['detail'] == 'collision_failure'
+    assert record['measurements']['simulation_steps'] == 19

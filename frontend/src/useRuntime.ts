@@ -3,6 +3,7 @@ import { api, APIError, errorMessage, liveProtocols, liveWebsocketURL, setSessio
 import { simulatedPerception, type Backend, type World, type Experiment, type Branch, type Event, type Dict, type SimulatedPerception } from './domain';
 import type { components } from './generated/api';
 import {workspaceApi} from './workspaceApi';
+import {rememberSimulationSession} from './cliHistory';
 import {isConnectionMessage} from './apiTransport';
 import {expiredRuntimeReference,forgetRuntimeReferences,incompatibleSnapshotReference,missingSavedConfiguration} from './runtimeRecovery';
 
@@ -24,6 +25,7 @@ async function ensureSession(backend:Backend,storageKey:string,config?:Dict,fres
       }
       const capability=configured?.session_token??freshToken();setSessionToken(capability);
       const session=configured?.session??await api.createSession(backend,capability,config);
+      rememberSimulationSession(session.id,capability);
       put(`${storageKey}:token`,capability);put(`${storageKey}:session`,session.id);return session;
     })().finally(()=>pending.delete(storageKey));pending.set(storageKey,work);
   }
