@@ -23,6 +23,11 @@ export function clampPickupPosition(x: number, y: number, halfSizes: Vec3): Vec3
   return [clamp(x,bounds.x),clamp(y,bounds.y),halfSizes[2]+.001];
 }
 
+export function clampDestination(x: number, y: number, height: number, halfSizes: Vec3): Vec3 {
+  const [boundedX, boundedY] = clampPickupPosition(x, y, halfSizes);
+  return [boundedX, boundedY, height];
+}
+
 export function pickupSeparationValid(pickup: readonly number[], placement: readonly number[]): boolean {
   return Math.hypot(pickup[0]-placement[0],pickup[1]-placement[1]) >= MIN_PICKUP_SEPARATION_M-1e-9;
 }

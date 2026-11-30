@@ -7,6 +7,7 @@ export type WorldEditor = {schema_version:'vivacity.world_editor/1.0';world_id:s
 export type WorldVersion = {schema_version:'vivacity.world_version/1.0';world_id:string;revision:number;created_unix_s:number;reason:string;source_revision:number|null;config:Record<string,unknown>};
 
 import {fetchRuntime,runtimeEndpoints,runtimeSocketURL} from './apiTransport';
+import {workspaceSessionOptions} from './workspacePython';
 const endpoints=runtimeEndpoints(import.meta.env.PROD,import.meta.env.VITE_API_BASE_URL,window.location.origin);
 export const API=endpoints.http;
 export const BACKEND=endpoints.backend;
@@ -35,9 +36,7 @@ export const api = {
     const health=await request<{limits?:{max_physics_trials:number}}>('/health');
     const computeBudget=Math.min(health.limits?.max_physics_trials??12,12);
     return request<components['schemas']['SessionResponse']>('/v1/sessions',json('POST',{
-      backend,seed:7,max_cycles:1,realtime_execution:true,
-      adaptive_trials:backend==='mujoco',physics_trials:0,
-      search_candidates:backend==='mujoco'?256:5000,
+      backend,seed:7,...workspaceSessionOptions(backend,config),
       physics_budget:backend==='mujoco'?computeBudget:3,
       config:config??defaultConfig(backend)
     },{'X-Session-Token':token}));

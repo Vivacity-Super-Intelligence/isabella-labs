@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei';
 import { Group, Plane, Quaternion, Vector3, PCFShadowMap } from 'three';
 import { type Dict, type RobotFrame, type Vec3 } from './domain';
-import { clampPickupPosition, objectHalfSizes } from './pickupWorkspace';
+import { clampDestination, clampPickupPosition, objectHalfSizes } from './pickupWorkspace';
 import {ImportedVisual} from './WorldPreview';
 import {workspaceApi,type LibraryWorld} from './workspaceApi';
 import type {components} from './generated/api';
@@ -141,7 +141,7 @@ function PlacementMarker({position,halfSizes,enabled,onMove,onDragging,onError}:
  const move=(event:ThreeEvent<PointerEvent>)=>{
   const active=drag.current;if(!active||active.pointerId!==event.pointerId)return;
   const hit=event.ray.intersectPlane(plane,point.current);if(!hit)return;
-  event.stopPropagation();active.current=clampPickupPosition(hit.x+active.offsetX,hit.y+active.offsetY,halfSizes);setDraft(active.current);invalidate();
+  event.stopPropagation();active.current=clampDestination(hit.x+active.offsetX,hit.y+active.offsetY,position[2],halfSizes);setDraft(active.current);invalidate();
  };
  const up=(event:ThreeEvent<PointerEvent>)=>{
   const active=drag.current;if(!active||active.pointerId!==event.pointerId)return;
@@ -163,7 +163,7 @@ class SceneBoundary extends Component<{children: ReactNode;onError:()=>void}, { 
   render() { return this.state.error ? null : this.props.children; }
 }
 
-function RobotView({ frames, cursor, config, playing, renderTime, canMoveCube=false, onMoveCube=async()=>false,onMoveDestination=async()=>false,visualWorld,overlays,trace=[],onSelect=()=>{} }: { frames: RobotFrame[]; cursor: RefObject<number>; config: Dict; replaying: boolean; playing:boolean; renderTime:number; canMoveCube?:boolean; onMoveCube?:(point:Vec3)=>Promise<boolean>;onMoveDestination?:(point:Vec3)=>Promise<boolean>;visualWorld?:LibraryWorld;overlays?:OverlayOptions;trace?:RobotFrame[];onSelect?:(s:string)=>void }) {
+function RobotView({ frames, cursor, config, playing, renderTime, canMoveCube=false, onMoveCube=async()=>false,onMoveDestination=async()=>false,visualWorld,overlays,trace=[],onSelect=()=>{},destinationDraft, runtimeStatus, frameSource }: { frames: RobotFrame[]; cursor: RefObject<number>; config: Dict; replaying: boolean; playing:boolean; renderTime:number; canMoveCube?:boolean; onMoveCube?:(point:Vec3)=>Promise<boolean>;onMoveDestination?:(point:Vec3)=>Promise<boolean>;visualWorld?:LibraryWorld;overlays?:OverlayOptions;trace?:RobotFrame[];onSelect?:(s:string)=>void;destinationDraft?:Vec3|null;runtimeStatus?:string;frameSource?:string }) {
   const [assets,setAssets] = useState<Assets | null>(null), [error,setError] = useState<string | null>(null);
   const [assetRetry,setAssetRetry]=useState(0);
   const [appearanceStatus,setAppearanceStatus]=useState(''),[appearanceError,setAppearanceError]=useState(false);
@@ -171,34 +171,46 @@ function RobotView({ frames, cursor, config, playing, renderTime, canMoveCube=fa
   const quality=useRenderQuality();
   const [dragging,setDragging]=useState(false),[hovering,setHovering]=useState(false),[dragError,setDragError]=useState<string|null>(null);
   const [cameraCommand,setCameraCommand]=useState({key:'',seq:0});
+  const [cameraPreset,setCameraPreset]=useState('perspective');
   const [imported,setImported]=useState<components['schemas']['ImportPreview']|null>(null),[showImported,setShowImported]=useState(true);
   useEffect(()=>{let active=true;setImported(null);setAppearanceError(false);if(visualWorld?.preview_available&&!appearance)workspaceApi.preview(visualWorld.id).then(p=>active&&setImported(p)).catch(()=>active&&setDragError('Imported appearance could not load. Physical collision geometry remains available.'));return()=>{active=false;};},[visualWorld?.id]);
-  const resetCamera=()=>setCameraCommand(c=>({key:'',seq:c.seq+1}));
+  const resetCamera=()=>{setCameraPreset('perspective');setCameraCommand(c=>({key:'',seq:c.seq+1}));};
   const robot=String(config.robot_model??'panda');
-  const destination=Array.isArray(config.placement_position)&&config.placement_position.length===3&&config.physical_operation==='pick_place'?config.placement_position as Vec3:null;
+  const studio=runtimeStatus!==undefined;
+  const destination=Array.isArray(config.placement_position)&&config.placement_position.length===3&&['pick_place','stacking'].includes(String(config.physical_operation))?config.placement_position as Vec3:null;
   useEffect(() => { let active = true;setAssets(null);setError(null);loadAssets(robot).then(a=>active&&setAssets(a)).catch(()=>active&&setError('Robot geometry could not load. Physics results remain available.')); return ()=>{ active=false; }; },[robot,assetRetry]);
-  return <><div className="robot-viewport" data-testid="robot-viewport" tabIndex={0} role="region" aria-label={`${robot==='panda'?'Franka Panda':robot} workcell. ${canMoveCube?'Drag the blue object or red destination marker on the table. ':''}Arrow keys orbit, Shift and arrows pan, plus and minus zoom, R resets camera.`} onKeyDown={e=>{if(e.target!==e.currentTarget)return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key)){e.preventDefault();setCameraCommand(c=>({key:e.shiftKey?'Shift+'+e.key:e.key,seq:c.seq+1}));}else if(e.key.toLowerCase()==='r'){e.preventDefault();resetCamera();}}}>
+  return <><div className="robot-viewport" data-testid="robot-viewport" data-destination-draft={destinationDraft?.join(',')}
+    tabIndex={0} role="region" aria-label={`${robot==='panda'?'Franka Panda':robot} workcell. ${canMoveCube?'Drag the blue object or red destination marker on the table. ':''}Arrow keys orbit, Shift and arrows pan, plus and minus zoom, R resets camera.`} onKeyDown={e=>{if(e.target!==e.currentTarget||e.ctrlKey||e.altKey||e.metaKey)return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key)){e.preventDefault();setCameraCommand(c=>({key:e.shiftKey?'Shift+'+e.key:e.key,seq:c.seq+1}));}else if(e.key.toLowerCase()==='r'){e.preventDefault();resetCamera();}}}>
     {!error&&assets&&frames.length>0&&<SceneBoundary onError={()=>setError('3D rendering is unavailable. Your experiment data remains accessible in the inspector. Try a WebGL2-capable browser.')}>
-      <Canvas frameloop="demand" shadows={{type:PCFShadowMap}} dpr={qualityProfiles[quality].pixelRatio} style={{cursor:canMoveCube?(dragging?'grabbing':hovering?'grab':'auto'):'auto',touchAction:'none'}} camera={{ position:[1.8,-2.1,1.35], fov: 42, near: .015, far: 100 }} gl={{ antialias: false }} onCreated={({camera,gl})=>{ camera.up.set(0,0,1); gl.setClearColor('#262a2d'); performance.mark('vivacity:robot-scene-ready'); }}>
+      <Canvas className={studio?'workspace-webgl':undefined} frameloop="demand" shadows={{type:PCFShadowMap}} dpr={qualityProfiles[quality].pixelRatio} style={{cursor:canMoveCube?(dragging?'grabbing':hovering?'grab':'auto'):'auto',touchAction:'none'}} camera={{ position:[1.8,-2.1,1.35], fov: 42, near: .015, far: 100 }} gl={{ antialias: false }} onCreated={({camera,gl})=>{ camera.up.set(0,0,1); gl.setClearColor('#262a2d'); performance.mark('vivacity:robot-scene-ready'); }}>
         <ambientLight intensity={visualWorld?.spec.lighting.ambient??.72} /><hemisphereLight args={['#ffffff','#6f706a',1.8]} />
         <directionalLight position={[1,-1.5,3]} intensity={visualWorld?.spec.lighting.key_intensity??3.2} castShadow shadow-mapSize={[1024,1024]} shadow-bias={-.00005} shadow-normalBias={.008} shadow-camera-left={-1.5} shadow-camera-right={1.5} shadow-camera-top={1.5} shadow-camera-bottom={-1.5} />
         <directionalLight position={[-2,1,1.5]} intensity={1.3} />
         <MeasuredRobot assets={assets} frames={frames} cursor={cursor} config={{...config,show_imported_appearance:(!!imported||!!appearance)&&showImported,show_environment_appearance:!!appearance&&showImported,collision_overlay:overlays?.collision}} playing={playing} renderTime={renderTime} canMoveCube={canMoveCube} onMoveCube={onMoveCube} onDragging={setDragging} onHover={setHovering} onDragError={setDragError} onSelect={onSelect} />
-        {destination&&<PlacementMarker position={destination} halfSizes={objectHalfSizes(config)} enabled={canMoveCube} onMove={onMoveDestination} onDragging={setDragging} onError={setDragError}/>}
+        {destination&&<PlacementMarker position={destinationDraft??destination} halfSizes={objectHalfSizes(config)} enabled={canMoveCube&&!destinationDraft} onMove={onMoveDestination} onDragging={setDragging} onError={setDragError}/>}
         {overlays&&frames.at(-1)&&<EngineeringOverlay frame={frames.at(-1)!} trace={trace} options={overlays}/>}
         {imported&&showImported&&visualWorld?.mapping&&<ImportedVisual preview={imported} mapping={visualWorld.mapping}/>}
         {appearance&&showImported&&<EnvironmentAppearance world={visualWorld} appearance={appearance} onStatus={(message,failed=false)=>{setAppearanceStatus(message);setAppearanceError(failed);}}/>}
         <CameraInteraction command={cameraCommand} enabled={!dragging} catalog={!!config.catalog} />
       </Canvas>
     </SceneBoundary>}
+    {studio&&<><div className="workspace-scene-info"><strong>{robot==='panda'?'Franka Panda':robot.toUpperCase()} · {visualWorld?.name??'Physical workcell'}</strong>{destination&&<span><i aria-hidden="true"/> Red marker · placement destination</span>}</div>
+    <div className="workspace-camera-tools">
+      <select aria-label="Camera preset" value={cameraPreset} onChange={e=>{const value=e.target.value;setCameraPreset(value);setCameraCommand(c=>({key:'preset:'+value,seq:c.seq+1}));}}><option value="perspective">Perspective</option><option value="top">Top</option><option value="side">Side</option></select>
+      <button type="button" onClick={resetCamera}>Reset camera</button>
+      {(imported||appearance)&&<label><input type="checkbox" checked={showImported} onChange={e=>setShowImported(e.target.checked)}/> Environment</label>}
+      <details className="workspace-diagnostics"><summary>Diagnostics</summary><div>
+        <dl><div><dt>Runtime</dt><dd>{runtimeStatus??'Unknown'}</dd></div><div><dt>Frame source</dt><dd>{frameSource??'Waiting for MuJoCo'}</dd></div></dl>
+        <RenderQualityControl compact/>
+        {appearanceStatus&&<p className={appearanceError?'negative small':'small'}>{appearanceStatus}</p>}
+      </div></details>
+    </div></>}
+    {studio&&!error&&(!assets||!frames.length)&&<p className="workspace-scene-message" role="status">{!assets?'Loading robot geometry…':'Waiting for a measured world state…'}</p>}
   </div>
-    <div className="scene-toolbar"><span>{robot==='panda'?'Franka Panda':robot.toUpperCase()} · {visualWorld?.name??'Physical workcell'}</span><label>View<select aria-label="Camera preset" value={cameraCommand.key.startsWith('preset:')?cameraCommand.key.slice(7):'perspective'} onChange={e=>setCameraCommand(c=>({key:'preset:'+e.target.value,seq:c.seq+1}))}><option value="perspective">Perspective</option><option value="top">Top</option><option value="side">Side</option></select></label><button type="button" onClick={resetCamera}>Reset camera</button>{(imported||appearance)&&<label><input type="checkbox" checked={showImported} onChange={e=>setShowImported(e.target.checked)}/> Environment</label>}</div>
-    {destination&&<div className="destination-controls"><span><b aria-hidden="true">●</b> Red marker: placement destination</span><details><summary>Adjust destination with keyboard</summary><div className="destination-nudges">{([['←',-.02,0],['→',.02,0],['↑',0,.02],['↓',0,-.02]] as const).map(([label,dx,dy])=><button key={label} type="button" disabled={!canMoveCube} aria-label={`Move destination ${label} by 2 centimetres`} onClick={()=>{const next=clampPickupPosition(destination[0]+dx,destination[1]+dy,objectHalfSizes(config));void onMoveDestination(next).then(ok=>setDragError(ok?null:'Destination must be on the table and at least 10 cm from the object.'));}}>{label}</button>)}</div><small>X {destination[0].toFixed(2)} m · Y {destination[1].toFixed(2)} m</small></details></div>}
-    <div className="scene-quality"><RenderQualityControl worldId={visualWorld?.id}/></div>
-    {appearanceStatus&&<p className={appearanceError?'negative small':'small'} role={appearanceError?'alert':'status'}>{appearanceStatus}</p>}
+    {!studio&&<div className="scene-toolbar"><span>{robot==='panda'?'Franka Panda':robot.toUpperCase()} · {visualWorld?.name??'Physical workcell'}</span><button type="button" onClick={resetCamera}>Reset camera</button>{(imported||appearance)&&<label><input type="checkbox" checked={showImported} onChange={e=>setShowImported(e.target.checked)}/> Environment</label>}<RenderQualityControl worldId={visualWorld?.id}/></div>}
+    {appearanceError&&<p className="negative small" role="alert">{appearanceStatus}</p>}
     {(error||dragError)&&<p className="negative" role="alert">{error??dragError}</p>}
     {error&&<button className="secondary" type="button" onClick={()=>setAssetRetry(value=>value+1)}>Retry 3D view</button>}
-    {!error&&(!assets||!frames.length)&&<p className="small" role="status">{!assets?'Loading Panda geometry…':'Waiting for a measured world state…'}</p>}
   </>;
 }
 export default memo(RobotView);

@@ -56,7 +56,7 @@ test('the simplified lab rail reaches every retained workspace destination witho
  await page.getByRole('button',{name:'Enter workspace'}).click();
  await expect(page).toHaveURL('/workspace');
  await expect(page.getByRole('heading',{name:'Configure experiment'})).toBeVisible({timeout:90_000});
- await expect(nav.getByRole('link',{name:'Worlds'})).toHaveAttribute('aria-current','page');
+ await expect(nav.getByRole('link',{name:'Lab'})).toHaveAttribute('aria-current','page');
  await nav.getByRole('link',{name:'Records'}).click();
  await expect(page).toHaveURL('/experiments');
  await expect(page.getByRole('heading',{name:'Repeat a test. Compare what happened.'})).toBeVisible();
@@ -64,12 +64,10 @@ test('the simplified lab rail reaches every retained workspace destination witho
  await expect(page).toHaveURL('/settings');
  await expect(page.getByRole('heading',{name:'Runtime settings'})).toBeVisible();
  await nav.getByRole('link',{name:'Lab'}).click();
- await page.getByRole('button',{name:/Open scientific lab/i}).click();
- await expect(page).toHaveURL('/discovery');
- await page.getByRole('link',{name:'Lab',exact:true}).click();
+ await expect(page.getByRole('button',{name:/Open scientific lab/i})).toHaveCount(0);
  await page.getByRole('button',{name:/Open robotics lab/i}).click();
- await expect(page).toHaveURL('/lab');
- await expect(page.getByRole('heading',{name:/Build a world/i})).toBeVisible({timeout:90_000});
+ await expect(page).toHaveURL('/workspace');
+ await expect(page.getByRole('heading',{name:'Physical World Editor'})).toBeVisible({timeout:90_000});
  const shots=path.resolve('test-results/lab-navigation');fs.mkdirSync(shots,{recursive:true});
  await page.screenshot({path:path.join(shots,'desktop.png')});
  await page.setViewportSize({width:375,height:812});
