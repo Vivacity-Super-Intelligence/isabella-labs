@@ -16,23 +16,28 @@ def motion_document(runtime, experiment, branch):
     except (ValueError, LookupError, RuntimeError):
         return {'availability': 'original_model_unavailable', 'joints': [], 'samples': []}
 
-    types = {mujoco.mjtJoint.mjJNT_HINGE: ('revolute', 'rad'),
-             mujoco.mjtJoint.mjJNT_SLIDE: ('prismatic', 'm')}
+    # MuJoCo bindings can expose enums with different hashing semantics across
+    # versions. The model arrays always store the underlying integer IDs.
+    types = {int(mujoco.mjtJoint.mjJNT_HINGE): ('revolute', 'rad'),
+             int(mujoco.mjtJoint.mjJNT_SLIDE): ('prismatic', 'm')}
+    joint_transmissions = (int(mujoco.mjtTrn.mjTRN_JOINT), int(mujoco.mjtTrn.mjTRN_JOINTINPARENT))
+    tendon_transmission = int(mujoco.mjtTrn.mjTRN_TENDON)
+    joint_wrap = int(mujoco.mjtWrap.mjWRAP_JOINT)
     actuated = {int(model.actuator_trnid[i, 0]) for i in range(model.nu)
-                if model.actuator_trntype[i] in (mujoco.mjtTrn.mjTRN_JOINT, mujoco.mjtTrn.mjTRN_JOINTINPARENT)}
+                if int(model.actuator_trntype[i]) in joint_transmissions}
     # Franka's two finger joints share a tendon actuator.
     for i in range(model.nu):
-        if model.actuator_trntype[i] != mujoco.mjtTrn.mjTRN_TENDON:
+        if int(model.actuator_trntype[i]) != tendon_transmission:
             continue
         tendon = model.actuator_trnid[i, 0]
         start = model.tendon_adr[tendon]
         for idx in range(start, start + model.tendon_num[tendon]):
-            if model.wrap_type[idx] == mujoco.mjtWrap.mjWRAP_JOINT:
+            if int(model.wrap_type[idx]) == joint_wrap:
                 actuated.add(int(model.wrap_objid[idx]))
 
     joints = []
     for index in sorted(actuated):
-        kind = types.get(model.jnt_type[index])
+        kind = types.get(int(model.jnt_type[index]))
         name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT, index)
         if kind and name:
             joints.append({'name': name, 'type': kind[0], 'unit': kind[1],
