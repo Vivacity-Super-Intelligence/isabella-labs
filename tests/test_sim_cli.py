@@ -126,3 +126,22 @@ def test_replay_prefers_executed_branch_and_renders_browser_export(tmp_path, mon
     assert cli.main(['replay', '--file', str(archive), '--view', 'xy']) == 0
     output = capsys.readouterr().out
     assert 'PASS' in output and 'XY' in output and 'browser branch export' in output
+
+
+
+def test_cloth_uses_cloth_configuration(monkeypatch):
+    class Client:
+        def __init__(self, origin, token):
+            self.origin = origin
+
+        def request(self, path, payload=None, **kwargs):
+            if path == '/health':
+                return {'backends': {'cloth': '3.15.0'}}
+            if path == '/v1/sessions':
+                from vivacity.schemas import ClothConfig, SessionRequest
+                assert isinstance(SessionRequest.model_validate(payload).config, ClothConfig)
+                return {'id': 'cloth-session', 'status': 'stopped'}
+            raise AssertionError(path)
+
+    monkeypatch.setattr(cli, 'RuntimeClient', Client)
+    assert cli.main(['run', 'cloth', '--no-replay']) == 1

@@ -16,7 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-VERSION = '0.2.0'
+VERSION = '0.2.1'
 DEFAULT_RUNTIME = 'https://demo.tryvivacity.com/runtime'
 HISTORY_SCHEMA = 'vivacity.cli-history/1.0'
 ACTIVE = {'active', 'stopping'}
@@ -90,7 +90,11 @@ class RuntimeClient:
                 message = json.loads(error.read(16384)).get('detail')
             except (ValueError, AttributeError):
                 message = None
-            message = message if isinstance(message, str) else 'Check the runtime URL and simulation parameters.'
+            if isinstance(message, list):
+                errors = [f"{'.'.join(map(str, item.get('loc', ())))}: {item.get('msg', '')}"
+                          for item in message[:3] if isinstance(item, dict)]
+                message = ' | '.join(errors)
+            message = message if isinstance(message, str) and message else 'Check the runtime URL and simulation parameters.'
             failure = TemporaryRuntimeError if error.code in (502, 503, 504) and method == 'GET' else ValueError
             raise failure(f'Runtime request failed (HTTP {error.code}). {safe_text(message, 240)}') from None
         except (TimeoutError, ConnectionError, HTTPException, URLError):
@@ -246,7 +250,8 @@ def run(args):
     backend = 'cloth' if args.task == 'cloth' else 'mujoco'
     if not isinstance(health.get('backends'), dict) or backend not in health['backends']:
         raise ValueError(f'The requested runtime does not advertise {backend}.')
-    config = {} if backend == 'cloth' else {'task': args.task, 'obstacle_enabled': False}
+    # A cloth-specific field disambiguates the API's config union.
+    config = {'side_length': 0.4} if backend == 'cloth' else {'task': args.task, 'obstacle_enabled': False}
     if args.config:
         with args.config.open('rb') as source:
             raw = source.read(65537)
