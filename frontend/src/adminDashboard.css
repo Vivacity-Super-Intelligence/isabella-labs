@@ -414,6 +414,20 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+.v-admin .v-admin-projection-label {
+  color: var(--admin-telemetry-accent);
+  font: 540 .73rem/1.4 var(--admin-mono);
+}
+.v-admin-projection .v-admin-totals {
+  column-gap: 10px;
+  margin: 10px 0;
+}
+.v-admin-projection .v-admin-totals dd {
+  font-size: clamp(1.06rem,1.75vw,1.65rem);
+  letter-spacing: -.04em;
+}
+
+
 .v-admin-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
 .v-admin-actions { display: flex; flex-wrap: wrap; gap: 7px; grid-column: 1/-1; }
 

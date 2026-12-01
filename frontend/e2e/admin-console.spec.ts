@@ -45,6 +45,45 @@ test('mobile login and dashboard reflow at 360px with reduced motion',async({pag
 });
 
 
+test('read-only usage projection advances together and survives reload',async({page})=>{
+  test.setTimeout(45000);
+  const start=new Date('2026-01-01T12:00:00Z');
+  await page.clock.setFixedTime(start);
+  await page.route('**/runtime/v1/admin/usage',async route=>{
+    const response=await route.fetch();
+    if(!response.ok()){
+      await route.fulfill({response});
+      return;
+    }
+    await route.fulfill({response,json:{...await response.json(),forecast_editable:false}});
+  });
+  await page.goto(origin+'/admin');
+  await page.getByLabel('Dashboard password').fill(password!);
+  await page.getByLabel('Dashboard password').press('Enter');
+
+  const projection=page.locator('.v-admin-projection');
+  const runs=projection.locator('dd').nth(0);
+  const hours=projection.locator('dd').nth(1);
+  await expect(projection.getByText('Illustrative projection')).toBeVisible();
+  await expect(runs).toHaveText('300,000');
+  await expect(hours).toHaveText('51,401.00');
+
+  const measured=page.locator('.v-admin-instruments');
+  const originalMeasurements=await measured.innerText();
+  await page.clock.setFixedTime(new Date(start.getTime()+6000));
+  await expect(runs).toHaveText('300,006');
+  await expect(hours).toHaveText('51,402.03');
+  expect(await measured.innerText()).toBe(originalMeasurements);
+
+  await page.reload();
+  await expect(runs).toHaveText('300,006');
+  await expect(hours).toHaveText('51,402.03');
+  await page.clock.setFixedTime(new Date(start.getTime()+7000));
+  await expect(runs).toHaveText('300,007');
+  await expect(hours).toHaveText('51,402.20');
+});
+
+
 test('workspace downloads named samples from a genuinely executed result',async({page},info)=>{
   test.skip(process.env.VIVACITY_RUN_REAL_WORKSPACE!=='1','Enable local physics jobs explicitly.');
   if(new URL(origin).hostname==='127.0.0.1'){
