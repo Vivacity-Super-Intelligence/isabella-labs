@@ -13,7 +13,7 @@ test('private dashboard checks usage and saves a forecast',async({page})=>{
   await page.getByLabel('Dashboard password').fill(password!);
   await page.getByLabel('Dashboard password').press('Enter');
   await expect(page.getByRole('heading',{name:'Simulation usage'})).toBeVisible();
-  await expect(page.getByRole('heading',{name:'Measured usage'})).toBeVisible();
+  await expect(page.getByRole('region',{name:'Recorded simulation totals'})).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
   await page.getByLabel('Starting hours').fill('27.5');
   await page.getByLabel('Forecast runs').fill('42');
@@ -41,46 +41,57 @@ test('mobile login and dashboard reflow at 360px with reduced motion',async({pag
   await expect(page.getByRole('heading',{name:'Usage forecast'})).toBeVisible();
   const sizes=await page.evaluate(()=>({content:document.documentElement.scrollWidth,viewport:innerWidth}));
   expect(sizes.content).toBeLessThanOrEqual(sizes.viewport);
-  await expect(page.getByRole('heading',{name:'Measured usage'})).toBeVisible();
+  await expect(page.getByRole('region',{name:'Recorded simulation totals'})).toBeVisible();
 });
 
 
-test('read-only usage projection advances together and survives reload',async({page})=>{
-  test.setTimeout(45000);
-  const start=new Date('2026-01-01T12:00:00Z');
-  await page.clock.setFixedTime(start);
+test('usage refreshes automatically and only reflects runtime totals',async({page})=>{
+  let totals={measured_runs:3,physics_compute_hours:.01015};
+  let fail=false;
+  await page.clock.install();
   await page.route('**/runtime/v1/admin/usage',async route=>{
     const response=await route.fetch();
     if(!response.ok()){
       await route.fulfill({response});
       return;
     }
-    await route.fulfill({response,json:{...await response.json(),forecast_editable:false}});
+    if(fail){
+      await route.fulfill({status:503,json:{detail:'Temporarily unavailable'}});
+      return;
+    }
+    await route.fulfill({response,json:{...await response.json(),...totals,forecast_editable:false}});
   });
   await page.goto(origin+'/admin');
   await page.getByLabel('Dashboard password').fill(password!);
   await page.getByLabel('Dashboard password').press('Enter');
 
-  const projection=page.locator('.v-admin-projection');
-  const runs=projection.locator('dd').nth(0);
-  const hours=projection.locator('dd').nth(1);
-  await expect(projection.getByText('Illustrative projection')).toBeVisible();
-  await expect(runs).toHaveText('300,000');
-  await expect(hours).toHaveText('51,401.00');
+  const usage=page.getByRole('region',{name:'Recorded simulation totals'});
+  const runs=usage.locator('dd').nth(0);
+  const hours=usage.locator('dd').nth(1);
+  await expect(runs).toHaveText('3');
+  await expect(hours).toHaveText('0.01015h');
+  await expect(usage.getByText('Automatic updates')).toBeVisible();
+  await expect(page.getByText('Illustrative projection',{exact:true})).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'Measured usage',exact:true})).toHaveCount(0);
 
-  const measured=page.getByRole('region',{name:'Measured usage'}).locator('.v-admin-instruments');
-  const originalMeasurements=await measured.innerText();
-  await page.clock.setFixedTime(new Date(start.getTime()+6000));
-  await expect(runs).toHaveText('300,006');
-  await expect(hours).toHaveText('51,402.03');
-  expect(await measured.innerText()).toBe(originalMeasurements);
+  const timestamp=usage.locator('time');
+  const firstRead=await timestamp.getAttribute('datetime');
+  await page.clock.fastForward(15_000);
+  await expect(timestamp).not.toHaveAttribute('datetime',firstRead!);
+  await expect(runs).toHaveText('3');
+  await expect(hours).toHaveText('0.01015h');
 
-  await page.reload();
-  await expect(runs).toHaveText('300,006');
-  await expect(hours).toHaveText('51,402.03');
-  await page.clock.setFixedTime(new Date(start.getTime()+7000));
-  await expect(runs).toHaveText('300,007');
-  await expect(hours).toHaveText('51,402.20');
+  fail=true;
+  await page.clock.fastForward(16_000);
+  await expect(usage.getByText('Updates delayed')).toBeVisible();
+  await expect(runs).toHaveText('3');
+
+  fail=false;
+  totals={measured_runs:4,physics_compute_hours:.012};
+  await page.clock.fastForward(16_000);
+  await expect(runs).toHaveText('4');
+  await expect(hours).toHaveText('0.012h');
+  await expect(usage.getByText('Automatic updates')).toBeVisible();
 });
 
 

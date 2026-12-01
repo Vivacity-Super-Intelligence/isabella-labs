@@ -18,9 +18,9 @@ const forecastFields=(forecast:Forecast)=>({
 });
 const errorText=(error:unknown)=>error instanceof Error?error.message:'The request could not be completed.';
 const paths={usage:'/usage',login:'/login',logout:'/logout'};
-async function request<T>(path:string,body?:object,method='GET'):Promise<T>{
+async function request<T>(path:string,body?:object,method='GET',signal?:AbortSignal):Promise<T>{
   const response=await fetch('/runtime/v1/admin'+path,{method,credentials:'same-origin',
-    cache:'no-store',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
+    cache:'no-store',signal,headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
   if(response.status===204)return undefined as T;
   return await readAPIResponse(response) as T;
 }
@@ -30,6 +30,7 @@ export default function AdminDashboard(){
   function setUsage(next:Usage|null){
     setUsageSnapshot(next===null?null:{usage:next,receivedAt:new Date()});
   }
+  const [usageStale,setUsageStale]=useState(false);
   const [ready,setReady]=useState(false);
   const [unavailable,setUnavailable]=useState(false);
   const [accessCheck,setAccessCheck]=useState(0);
@@ -40,7 +41,7 @@ export default function AdminDashboard(){
   const [note,setNote]=useState('');
   const [values,setValues]=useState(empty);
   function apply(next:Usage){
-    setUsage(next);setValues(forecastFields(next.forecast));
+    setUsage(next);setUsageStale(false);setValues(forecastFields(next.forecast));
   }
   useEffect(()=>{
     document.title='Operator dashboard · Vivacity';
@@ -56,16 +57,49 @@ export default function AdminDashboard(){
       .finally(()=>{if(mounted)setReady(true);});
     return()=>{mounted=false;};
   },[accessCheck]);
+  const signedIn=usageSnapshot!==null;
   useEffect(()=>{
-    if(usage?.forecast.running_since==null)return;
-    const timer=window.setInterval(()=>{
-      request<Usage>(paths.usage).then(setUsage).catch(reason=>{
-        if(reason?.status===401)setUsage(null);
-        setError(errorText(reason));
-      });
-    },15000);
-    return()=>window.clearInterval(timer);
-  },[usage?.forecast.running_since]);
+    if(!signedIn||busy)return;
+    let timer:number;
+    let pending:AbortController|undefined;
+
+    function schedule(){
+      if(!document.hidden)timer=window.setTimeout(refresh,15000);
+    }
+    function stop(){
+      window.clearTimeout(timer);
+      pending?.abort();
+    }
+    async function refresh(){
+      const controller=new AbortController();
+      pending=controller;
+      try{
+        const next=await request<Usage>(paths.usage,undefined,'GET',controller.signal);
+        if(controller.signal.aborted)return;
+        setUsageSnapshot({usage:next,receivedAt:new Date()});
+        setUsageStale(false);
+      }catch(reason){
+        if(controller.signal.aborted)return;
+        if((reason as {status?:number})?.status===401){
+          setUsageSnapshot(null);
+          setError('Your session expired. Sign in again to see usage.');
+          return;
+        }
+        setUsageStale(true);
+      }
+      if(!controller.signal.aborted)schedule();
+    }
+    function onVisibility(){
+      stop();
+      if(!document.hidden)void refresh();
+    }
+    schedule();
+    document.addEventListener('visibilitychange',onVisibility);
+    return()=>{
+      stop();
+      document.removeEventListener('visibilitychange',onVisibility);
+    };
+  },[signedIn,busy]);
   async function perform(action:()=>Promise<void>){
     setBusy(true);setError('');setNote('');
     try{await action();}catch(reason){
@@ -141,17 +175,16 @@ export default function AdminDashboard(){
               Open robotics workspace <ArrowUpRight aria-hidden size={16}/>
             </a>
           </header>
-          {usage.forecast_editable===false&&<UsageProjection/>}
-          <section aria-labelledby="measured-title">
+          <section aria-label="Recorded simulation totals">
             <div className="v-admin-telemetry-bar">
-              <h2 id="measured-title">Measured usage</h2>
               <div className="v-admin-telemetry-actions">
-                {usageSnapshot&&<p>Last read <time dateTime={usageSnapshot.receivedAt.toISOString()}>
+                <p className="v-admin-sync" role="status">
+                  <span className={usageStale?'v-admin-sync-stale':undefined} aria-hidden="true"/>
+                  {usageStale?'Updates delayed':'Automatic updates'}
+                </p>
+                {usageSnapshot&&<p>Updated <time dateTime={usageSnapshot.receivedAt.toISOString()}>
                   {clock.format(usageSnapshot.receivedAt)}
                 </time></p>}
-                <button type="button" aria-label="Refresh measured usage" disabled={busy} onClick={()=>{
-                  void perform(async()=>{setUsage(await request<Usage>(paths.usage));setNote('Measured usage refreshed.');});
-                }}><ArrowClockwise aria-hidden size={18}/> Refresh</button>
               </div>
             </div>
             <dl className="v-admin-instruments">
@@ -212,57 +245,6 @@ export default function AdminDashboard(){
     </div>
   </main>;
 }
-
-const SCENARIO_START_RUNS=300_000;
-const SCENARIO_START_HOURS=51_401;
-const SCENARIO_HOURS_PER_RUN=SCENARIO_START_HOURS/SCENARIO_START_RUNS;
-const SCENARIO_START_KEY='vivacity.admin.usage-projection.v1';
-const projectionHours=new Intl.NumberFormat(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-
-function projectionStart(){
-  const now=Date.now();
-  try{
-    const stored=Number(window.localStorage.getItem(SCENARIO_START_KEY));
-    if(Number.isSafeInteger(stored)&&stored>0&&stored<=now)return stored;
-    window.localStorage.setItem(SCENARIO_START_KEY,String(now));
-  }catch{
-    // Storage may be disabled. The scenario can still run for this visit.
-  }
-  return now;
-}
-
-function UsageProjection(){
-  const [elapsed,setElapsed]=useState(0);
-  useEffect(()=>{
-    const start=projectionStart();
-    const tick=()=>{
-      const seconds=Math.max(0,Math.floor((Date.now()-start)/1000));
-      setElapsed(previous=>Math.max(previous,seconds));
-    };
-    tick();
-    const timer=window.setInterval(tick,1000);
-    return()=>window.clearInterval(timer);
-  },[]);
-
-  return <section className="v-admin-projection" aria-labelledby="projection-title">
-    <div className="v-admin-telemetry-bar">
-      <h2 id="projection-title">Illustrative projection</h2>
-      <p className="v-admin-projection-label"><span aria-hidden="true"/> Updates every second</p>
-    </div>
-    <dl className="v-admin-instruments v-admin-projection-meters">
-      <div className="v-admin-run-meter">
-        <dt><StackSimple aria-hidden size={20}/> Projected runs</dt>
-        <dd>{format.format(SCENARIO_START_RUNS+elapsed)}</dd>
-      </div>
-      <div className="v-admin-hour-meter">
-        <dt><Timer aria-hidden size={20}/> Projected hours</dt>
-        <dd>{projectionHours.format(SCENARIO_START_HOURS+elapsed*SCENARIO_HOURS_PER_RUN)}</dd>
-      </div>
-    </dl>
-    <p className="v-admin-projection-assumption">Assumes one projected run per second and {projectionHours.format(SCENARIO_HOURS_PER_RUN*60)} compute minutes per run.</p>
-  </section>;
-}
-
 
 function OperatorModel(){
   return <figure className="v-admin-model">
