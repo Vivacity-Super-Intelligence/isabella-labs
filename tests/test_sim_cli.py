@@ -76,7 +76,53 @@ def test_run_persists_measured_failure(monkeypatch):
             raise AssertionError(path)
 
     monkeypatch.setattr(cli, 'RuntimeClient', Client)
-    assert cli.main(['run', 'reach']) == 1
+    assert cli.main(['run', '--no-replay']) == 1
     record = cli.inspect('case-19')
     assert record['success'] is False and record['detail'] == 'collision_failure'
     assert record['measurements']['simulation_steps'] == 19
+
+
+
+def test_read_retries_within_deadline(monkeypatch):
+    reads = iter([cli.TemporaryRuntimeError('slow host'), {'status': 'ok'}])
+
+    class Client:
+        def request(self, path, *, timeout):
+            assert path == '/health' and 0 < timeout <= 20
+            value = next(reads)
+            if isinstance(value, Exception):
+                raise value
+            return value
+
+    monkeypatch.setattr(cli.time, 'sleep', lambda seconds: None)
+    assert cli.status_read(Client(), '/health', cli.time.monotonic() + 10) == {'status': 'ok'}
+
+
+def test_replay_prefers_executed_branch_and_renders_browser_export(tmp_path, monkeypatch, capsys):
+    monkeypatch.syspath_prepend(str(CLI_PATH.parent))
+    import vivacity_replay as replay
+    frames = [{'time': t, 'end_effector': [.1 + t, 0, .5], 'target_pose': {'position': [1.1, 0, .5]},
+               'body_transforms': [{'name': 'link0', 'position': [0, 0, 0]}]} for t in (0, 1)]
+    class Client:
+        def request(self, path, **kwargs):
+            assert path == '/v1/experiments/sim-1/replay'
+            return {'branches': [
+                {'branch_id': 'candidate', 'frames': frames, 'evaluation': {'success': True}},
+                {'branch_id': 'execution', 'frames': frames, 'source': 'actual', 'evaluation': {'success': False}},
+            ]}
+
+    result = replay.fetch(Client(), '/v1/experiments/sim-1', {'selected_branch_id': 'candidate',
+                          'result': {'execution_branch_id': 'execution'}})
+    assert result['success'] is False
+    replay.save('sim-1', result)
+    cli.save_records([cli.normalize({'id': 'sim-1', 'kind': 'cli', 'status': 'completed'}, cli.DEFAULT_RUNTIME)])
+    assert cli.main(['replay']) == 0
+    output = capsys.readouterr().out
+    assert 'FAIL' in output and 'actual' in output and '1.000 s' in output
+
+    archive = tmp_path / 'browser-branch.json'
+    archive.write_text(json.dumps({'schema_version': 'vivacity.branch/1.0',
+                        'recorded_frames': frames, 'evaluation': {'success': True}}), encoding='utf8')
+    assert cli.main(['replay', '--file', str(archive), '--view', 'xy']) == 0
+    output = capsys.readouterr().out
+    assert 'PASS' in output and 'XY' in output and 'browser branch export' in output

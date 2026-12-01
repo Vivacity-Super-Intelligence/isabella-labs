@@ -415,18 +415,37 @@
   overflow-wrap: anywhere;
 }
 .v-admin .v-admin-projection-label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
   color: var(--admin-telemetry-accent);
   font: 540 .73rem/1.4 var(--admin-mono);
 }
-.v-admin-projection .v-admin-totals {
-  column-gap: 10px;
-  margin: 10px 0;
+.v-admin-projection-label span {
+  width: 6px;
+  height: 6px;
+  background: var(--admin-telemetry-accent);
+  border-radius: 50%;
+  animation: v-admin-pace 1s steps(2,start) infinite;
 }
-.v-admin-projection .v-admin-totals dd {
-  font-size: clamp(1.06rem,1.75vw,1.65rem);
-  letter-spacing: -.04em;
+@keyframes v-admin-pace { 50% { opacity: .55; } }
+.v-admin-projection-meters .v-admin-hour-meter {
+  background: #a6d95c;
+  border-color: transparent;
+  color: #17210c;
+  --meter-trace: #577c3065;
 }
-
+.v-admin-projection-meters > div { gap: clamp(16px, 3vw, 30px); }
+.v-admin-projection-meters dd { font-size: clamp(2.35rem, 11cqw, 5.9rem); }
+.v-admin p.v-admin-projection-assumption { margin: 8px 0 20px; font-size: .84rem; }
+.v-admin-projection + section .v-admin-instruments > div {
+  background: #1c2319;
+  border: 1px solid #3c4832;
+  color: #ecf4e4;
+  gap: 12px;
+  padding: 18px;
+}
+.v-admin-projection + section .v-admin-instruments dd { font-size: clamp(1.75rem, 5cqw, 3rem); }
 
 .v-admin-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
 .v-admin-actions { display: flex; flex-wrap: wrap; gap: 7px; grid-column: 1/-1; }

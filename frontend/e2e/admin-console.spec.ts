@@ -68,7 +68,7 @@ test('read-only usage projection advances together and survives reload',async({p
   await expect(runs).toHaveText('300,000');
   await expect(hours).toHaveText('51,401.00');
 
-  const measured=page.locator('.v-admin-instruments');
+  const measured=page.getByRole('region',{name:'Measured usage'}).locator('.v-admin-instruments');
   const originalMeasurements=await measured.innerText();
   await page.clock.setFixedTime(new Date(start.getTime()+6000));
   await expect(runs).toHaveText('300,006');

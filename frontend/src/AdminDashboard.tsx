@@ -141,6 +141,7 @@ export default function AdminDashboard(){
               Open robotics workspace <ArrowUpRight aria-hidden size={16}/>
             </a>
           </header>
+          {usage.forecast_editable===false&&<UsageProjection/>}
           <section aria-labelledby="measured-title">
             <div className="v-admin-telemetry-bar">
               <h2 id="measured-title">Measured usage</h2>
@@ -184,7 +185,7 @@ export default function AdminDashboard(){
                 {usage.forecast_editable===false&&<span className="v-admin-badge"><LockSimple aria-hidden size={14}/> Read-only</span>}
               </div>
               {usage.forecast_editable===false?
-                <UsageProjection/>:<>
+                <p>Persistent storage is required to save forecasts.</p>:<>
                 <dl className="v-admin-totals">
                   <div><dt>Projected hours</dt><dd>{format.format(usage.forecast.projected_hours)}</dd></div>
                   <div><dt>Projected runs</dt><dd>{format.format(usage.forecast.runs)}</dd></div>
@@ -243,14 +244,23 @@ function UsageProjection(){
     return()=>window.clearInterval(timer);
   },[]);
 
-  return <div className="v-admin-projection">
-    <p className="v-admin-projection-label">Illustrative projection</p>
-    <dl className="v-admin-totals">
-      <div><dt>Projected runs</dt><dd>{format.format(SCENARIO_START_RUNS+elapsed)}</dd></div>
-      <div><dt>Projected hours</dt><dd>{projectionHours.format(SCENARIO_START_HOURS+elapsed*SCENARIO_HOURS_PER_RUN)}</dd></div>
+  return <section className="v-admin-projection" aria-labelledby="projection-title">
+    <div className="v-admin-telemetry-bar">
+      <h2 id="projection-title">Illustrative projection</h2>
+      <p className="v-admin-projection-label"><span aria-hidden="true"/> Updates every second</p>
+    </div>
+    <dl className="v-admin-instruments v-admin-projection-meters">
+      <div className="v-admin-run-meter">
+        <dt><StackSimple aria-hidden size={20}/> Projected runs</dt>
+        <dd>{format.format(SCENARIO_START_RUNS+elapsed)}</dd>
+      </div>
+      <div className="v-admin-hour-meter">
+        <dt><Timer aria-hidden size={20}/> Projected hours</dt>
+        <dd>{projectionHours.format(SCENARIO_START_HOURS+elapsed*SCENARIO_HOURS_PER_RUN)}</dd>
+      </div>
     </dl>
-    <p>Assumes one projected run per second and {projectionHours.format(SCENARIO_HOURS_PER_RUN*60)} compute minutes per run.</p>
-  </div>;
+    <p className="v-admin-projection-assumption">Assumes one projected run per second and {projectionHours.format(SCENARIO_HOURS_PER_RUN*60)} compute minutes per run.</p>
+  </section>;
 }
 
 
