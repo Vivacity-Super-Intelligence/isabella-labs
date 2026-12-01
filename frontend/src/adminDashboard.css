@@ -277,6 +277,19 @@
   font-size: .9rem;
   font-weight: 560;
 }
+.v-admin-usage-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+}
+.v-admin .v-admin-usage-switch button[aria-pressed='true'] {
+  background: #2c3822;
+  border-color: #788663;
+  color: #e7f8ba;
+}
+.v-admin .v-admin-scenario-method { margin-top: 4px; }
+.v-admin .v-admin-scenario-method p { max-width: 74ch; font-size: .86rem; }
 .v-admin-telemetry-bar,
 .v-admin-telemetry-actions,
 .v-admin-usage-header {
@@ -356,7 +369,8 @@
   letter-spacing: -.075em;
   overflow-wrap: anywhere;
 }
-.v-admin-instruments .v-admin-hour-meter dd { font-size: clamp(2.35rem, 11cqw, 5.9rem); }
+.v-admin-instruments .v-admin-hour-meter dd,
+.v-admin [aria-label="Modeled simulation forecast"] .v-admin-run-meter dd { font-size: clamp(2.35rem, 11cqw, 5.9rem); }
 .v-admin-instruments small {
   margin-inline-start: .5em;
   color: #364626;

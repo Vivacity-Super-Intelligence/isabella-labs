@@ -65,6 +65,7 @@ test('usage refreshes automatically and only reflects runtime totals',async({pag
   await page.getByLabel('Dashboard password').fill(password!);
   await page.getByLabel('Dashboard password').press('Enter');
 
+  await page.getByRole('button',{name:'Recorded usage'}).click();
   const usage=page.getByRole('region',{name:'Recorded simulation totals'});
   const runs=usage.locator('dd').nth(0);
   const hours=usage.locator('dd').nth(1);
@@ -92,6 +93,47 @@ test('usage refreshes automatically and only reflects runtime totals',async({pag
   await expect(runs).toHaveText('4');
   await expect(hours).toHaveText('0.012h');
   await expect(usage.getByText('Automatic updates')).toBeVisible();
+});
+
+
+test('modeled forecast adds synchronized batches in the green cards',async({page})=>{
+  await page.clock.install({time:new Date('2026-01-01T12:00:00Z')});
+  await page.route('**/runtime/v1/admin/usage',async route=>{
+    const response=await route.fetch();
+    if(!response.ok()){
+      await route.fulfill({response});
+      return;
+    }
+    await route.fulfill({response,json:{...await response.json(),forecast_editable:false}});
+  });
+  await page.goto(origin+'/admin');
+  await page.getByLabel('Dashboard password').fill(password!);
+  await page.getByLabel('Dashboard password').press('Enter');
+  const model=page.getByRole('region',{name:'Modeled simulation forecast'});
+  const runs=model.locator('dd').nth(0);
+  const hours=model.locator('dd').nth(1);
+  await expect(model.getByText('Modeled forecast',{exact:true})).toBeVisible();
+  await expect(runs).toHaveText('300,000');
+  await expect(hours).toHaveText('51,401.00h');
+  await page.clock.fastForward(5000);
+  await expect(runs).toHaveText('300,000');
+  await page.clock.fastForward(11000);
+  await expect(runs).toHaveText('300,003');
+  await expect(hours).toHaveText('51,401.51h');
+  await page.clock.fastForward(21000);
+  await expect(runs).toHaveText('300,010');
+  await expect(hours).toHaveText('51,402.71h');
+  await page.clock.fastForward(25000);
+  await expect(runs).toHaveText('300,015');
+  await expect(hours).toHaveText('51,403.57h');
+
+  await page.reload();
+  await expect(runs).toHaveText('300,015');
+  await page.getByRole('button',{name:'Recorded usage'}).click();
+  await expect(page.getByRole('region',{name:'Recorded simulation totals'})).toBeVisible();
+  await expect(model).toHaveCount(0);
+  await page.getByRole('button',{name:'Scenario forecast'}).click();
+  await expect(runs).toHaveText('300,015');
 });
 
 

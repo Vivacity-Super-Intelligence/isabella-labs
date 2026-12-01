@@ -31,6 +31,8 @@ export default function AdminDashboard(){
     setUsageSnapshot(next===null?null:{usage:next,receivedAt:new Date()});
   }
   const [usageStale,setUsageStale]=useState(false);
+  const [usageView,setUsageView]=useState<'modeled'|'recorded'>('modeled');
+  const showModeledUsage=usage?.forecast_editable===false&&usageView==='modeled';
   const [ready,setReady]=useState(false);
   const [unavailable,setUnavailable]=useState(false);
   const [accessCheck,setAccessCheck]=useState(0);
@@ -175,7 +177,11 @@ export default function AdminDashboard(){
               Open robotics workspace <ArrowUpRight aria-hidden size={16}/>
             </a>
           </header>
-          <section aria-label="Recorded simulation totals">
+          {usage.forecast_editable===false&&<div className="v-admin-usage-switch" role="group" aria-label="Usage view">
+            <button type="button" aria-pressed={showModeledUsage} onClick={()=>setUsageView('modeled')}>Scenario forecast</button>
+            <button type="button" aria-pressed={!showModeledUsage} onClick={()=>setUsageView('recorded')}>Recorded usage</button>
+          </div>}
+          {showModeledUsage?<ModeledUsage/>:<section aria-label="Recorded simulation totals">
             <div className="v-admin-telemetry-bar">
               <div className="v-admin-telemetry-actions">
                 <p className="v-admin-sync" role="status">
@@ -187,17 +193,8 @@ export default function AdminDashboard(){
                 </time></p>}
               </div>
             </div>
-            <dl className="v-admin-instruments">
-              <div className="v-admin-run-meter">
-                <dt><StackSimple aria-hidden size={20}/> Simulation runs</dt>
-                <dd>{format.format(usage.measured_runs)}</dd>
-              </div>
-              <div className="v-admin-hour-meter">
-                <dt><Timer aria-hidden size={20}/> Physics compute hours</dt>
-                <dd>{formatHours(usage.physics_compute_hours)}<small aria-hidden="true">h</small></dd>
-              </div>
-            </dl>
-          </section>
+            <UsageTiles runs={usage.measured_runs} hours={usage.physics_compute_hours}/>
+          </section>}
           <div className="v-admin-feedback">
             {error&&<p role="alert" className="v-admin-inline-error">{error}</p>}
             <p role="status">{note}</p>
@@ -244,6 +241,89 @@ export default function AdminDashboard(){
         </div>}
     </div>
   </main>;
+}
+
+const forecastCadence=[
+  {afterMs:15000,runs:3},
+  {afterMs:35000,runs:7},
+  {afterMs:60000,runs:5},
+];
+const cycleMs=forecastCadence[forecastCadence.length-1].afterMs;
+const forecastBaseline={runs:300000,hours:51401};
+const computeSecondsPerRun=Math.round(forecastBaseline.hours*3600/forecastBaseline.runs);
+const forecastHours=new Intl.NumberFormat(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function scenarioStart(){
+  const now=Date.now();
+  const key='vivacity.admin.batch-forecast.v1';
+  try{
+    const saved=Number(window.localStorage.getItem(key));
+    if(Number.isSafeInteger(saved)&&saved>0&&saved<=now)return saved;
+    window.localStorage.setItem(key,String(now));
+  }catch{
+    // The forecast can run for this visit when browser storage is disabled.
+  }
+  return now;
+}
+
+function scenarioSnapshot(start:number,now:number){
+  const elapsed=Math.max(0,now-start);
+  const completedCycles=Math.floor(elapsed/cycleMs);
+  const offset=elapsed%cycleMs;
+  const added=completedCycles*forecastCadence.reduce((total,batch)=>total+batch.runs,0)
+    +forecastCadence.reduce((total,batch)=>total+(batch.afterMs<=offset?batch.runs:0),0);
+  const nextBatch=forecastCadence.find(batch=>batch.afterMs>offset)!;
+  return {runs:forecastBaseline.runs+added,hours:forecastBaseline.hours+added*computeSecondsPerRun/3600,
+    nextAt:start+completedCycles*cycleMs+nextBatch.afterMs};
+}
+
+function UsageTiles({runs,hours,modeled=false}:{runs:number;hours:number;modeled?:boolean}){
+  return <dl className="v-admin-instruments">
+    <div className="v-admin-run-meter">
+      <dt><StackSimple aria-hidden size={20}/> {modeled?'Projected runs':'Simulation runs'}</dt>
+      <dd>{format.format(runs)}</dd>
+    </div>
+    <div className="v-admin-hour-meter">
+      <dt><Timer aria-hidden size={20}/> {modeled?'Projected compute hours':'Physics compute hours'}</dt>
+      <dd>{modeled?forecastHours.format(hours):formatHours(hours)}<small aria-hidden="true">h</small></dd>
+    </div>
+  </dl>;
+}
+
+function ModeledUsage(){
+  const [snapshot,setSnapshot]=useState(()=>scenarioSnapshot(Date.now(),Date.now()));
+  useEffect(()=>{
+    const start=scenarioStart();
+    let timer:number;
+    function update(){
+      window.clearTimeout(timer);
+      const now=Date.now();
+      const next=scenarioSnapshot(start,now);
+      setSnapshot(next);
+      if(!document.hidden)timer=window.setTimeout(update,Math.max(1,next.nextAt-now));
+    }
+    update();
+    document.addEventListener('visibilitychange',update);
+    return()=>{
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange',update);
+    };
+  },[]);
+  return <section aria-label="Modeled simulation forecast">
+    <div className="v-admin-telemetry-bar">
+      <div className="v-admin-telemetry-actions">
+        <p className="v-admin-sync"><span aria-hidden="true"/> Modeled forecast</p>
+        <p>Next modeled batch <time dateTime={new Date(snapshot.nextAt).toISOString()}>
+          {clock.format(new Date(snapshot.nextAt))}
+        </time></p>
+      </div>
+    </div>
+    <UsageTiles runs={snapshot.runs} hours={snapshot.hours} modeled/>
+    <details className="v-admin-scenario-method">
+      <summary>Forecast assumptions</summary>
+      <p>Starts at 300,000 projected runs and 51,401 projected compute hours. Each modeled minute adds batches of 3, 7, and 5 runs. Each run adds 10 minutes and 17 seconds of compute.</p>
+    </details>
+  </section>;
 }
 
 function OperatorModel(){
