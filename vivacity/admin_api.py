@@ -43,6 +43,7 @@ class AdminUsage(BaseModel):
     coverage_scope: str
     team_attribution_available: bool
     forecast: ForecastState
+    forecast_editable: bool
 
 
 def password_record(password):
@@ -53,6 +54,10 @@ def password_record(password):
     return f'{salt.hex()}:{key.hex()}'
 
 
+def forecast_editable(secure):
+    return not secure or os.getenv('VIVACITY_ADMIN_STATE_DURABLE') == '1'
+
+
 def settings(request):
     response_hash = os.getenv('VIVACITY_ADMIN_PASSWORD_HASH', '')
     origin = os.getenv('VIVACITY_ADMIN_ORIGIN', '').rstrip('/')
@@ -60,7 +65,7 @@ def settings(request):
     loopback = parsed.scheme == 'http' and parsed.hostname in ('127.0.0.1', 'localhost')
     if not re.fullmatch(r'[0-9a-f]{32}:[0-9a-f]{128}', response_hash) or not (loopback or (parsed.scheme == 'https' and parsed.hostname)):
         raise HTTPException(503, 'Admin access is not configured.')
-    if not loopback and os.getenv('VIVACITY_ADMIN_STATE_DURABLE') != '1':
+    if not forecast_editable(not loopback) and os.getenv('VIVACITY_ADMIN_ALLOW_VOLATILE_READS') != '1':
         raise HTTPException(503, 'The admin dashboard requires verified persistent storage.')
     return response_hash, origin, not loopback
 
@@ -186,22 +191,29 @@ def forecast(db, now, runs, hours):
     return state
 
 
-def snapshot(db, now):
+def snapshot(db, now, editable):
     runs, hours, since = measured(db)
+    scope = 'Retained MuJoCo workspace experiment records with measured physics steps. Imported-robot, humanoid, and standalone factory trials are outside this total.'
+    if not editable:
+        scope += ' On this host, a restart can clear retained records.'
     return AdminUsage(measured_runs=runs, physics_compute_hours=hours, coverage_since_unix_s=since,
-                      coverage_scope='Retained MuJoCo workspace experiment records with measured physics steps. Imported-robot, humanoid, and standalone factory trials are outside this total.',
-                      team_attribution_available=False, forecast=forecast(db, now, runs, hours))
+                      coverage_scope=scope, team_attribution_available=False,
+                      forecast=forecast(db, now, runs, hours), forecast_editable=editable)
 
 
 @router.get('/usage', response_model=AdminUsage, dependencies=[Depends(authenticated)])
 def usage(request: Request, response: Response):
     response.headers['Cache-Control'] = 'no-store'
+    _, _, secure = settings(request)
     with connect(request) as db:
-        return snapshot(db, time.time())
+        return snapshot(db, time.time(), forecast_editable(secure))
 
 
 @router.put('/forecast/{operation}', response_model=AdminUsage, dependencies=[Depends(authenticated)])
 def update_forecast(operation: str, request: Request, response: Response, values: ForecastValues | None = None):
+    _, _, secure = settings(request)
+    if not forecast_editable(secure):
+        raise HTTPException(503, 'Forecast edits require persistent storage.')
     if operation not in ('save', 'start', 'pause', 'reset'):
         raise HTTPException(404, 'Unknown forecast operation.')
     if operation in ('save', 'start') and (values is None):
@@ -223,4 +235,4 @@ def update_forecast(operation: str, request: Request, response: Response, values
             payload = encode(state.model_dump())
             db.execute('INSERT INTO admin_forecast VALUES (1,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload', (payload,))
         db.execute('INSERT INTO admin_audit(at,action,payload) VALUES (?,?,?)', (now, operation, payload))
-        return snapshot(db, now)
+        return snapshot(db, now, True)

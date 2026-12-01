@@ -37,7 +37,10 @@ python -c "from getpass import getpass; from vivacity.admin_api import password_
 
 - Point `VIVACITY_DATABASE` to durable SQLite storage. Verify a forecast edit
   survives an actual runtime restart before setting `VIVACITY_ADMIN_STATE_DURABLE=1`.
-  Loopback development can use an isolated SQLite file without this flag.
+  Alternatively, set VIVACITY_ADMIN_ALLOW_VOLATILE_READS=1 to allow an
+  authenticated usage view on the existing free runtime. The page marks the
+  storage as temporary and forecast editing is unavailable in this mode.
+  Loopback development can use an isolated SQLite file without either flag.
 - `/admin` is unlinked and protected by the backend session. Rotation of the
   password hash invalidates existing sessions.
 - Measured usage counts terminal workspace records with measured physics and

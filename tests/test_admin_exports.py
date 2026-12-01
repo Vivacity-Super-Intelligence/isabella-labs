@@ -72,6 +72,26 @@ def test_admin_login_throttle_and_durability_flag(tmp_path, configured, monkeypa
         assert client.get('/v1/admin/usage').status_code == 503
 
 
+def test_volatile_production_mode_is_private_and_read_only(tmp_path, configured, monkeypatch):
+    origin = 'https://demo.example'
+    monkeypatch.setenv('VIVACITY_ADMIN_ORIGIN', origin)
+    monkeypatch.setenv('VIVACITY_ADMIN_ALLOW_VOLATILE_READS', '1')
+    monkeypatch.delenv('VIVACITY_ADMIN_STATE_DURABLE', raising=False)
+    with TestClient(create_app(tmp_path / 'volatile.sqlite'), base_url=origin) as client:
+        assert client.get('/v1/admin/usage').status_code == 401
+        login = client.post('/v1/admin/login', json={'password': PASSWORD}, headers={'Origin': origin})
+        assert login.status_code == 204 and 'Secure' in login.headers['set-cookie']
+        usage = client.get('/v1/admin/usage')
+        assert usage.status_code == 200
+        assert usage.json()['forecast_editable'] is False
+        assert 'restart' in usage.json()['coverage_scope']
+        for operation in ('save', 'start', 'pause', 'reset'):
+            response = client.put(f'/v1/admin/forecast/{operation}', headers={'Origin': origin})
+            assert response.status_code == 503
+        assert client.post('/v1/admin/logout', headers={'Origin': origin}).status_code == 204
+        assert client.get('/v1/admin/usage').status_code == 401
+
+
 def await_result(client, headers):
     started = client.post('/v1/sessions', headers=headers, json={
         'backend': 'mujoco', 'seed': 7, 'max_cycles': 1, 'realtime_execution': False, 'config': {'task': 'reach'},

@@ -2166,6 +2166,8 @@ export interface components {
             /** Team Attribution Available */
             team_attribution_available: boolean;
             forecast: components["schemas"]["ForecastState"];
+            /** Forecast Editable */
+            forecast_editable: boolean;
         };
         /** AgentAction */
         AgentAction: {

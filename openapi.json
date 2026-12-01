@@ -7208,6 +7208,10 @@
           },
           "forecast": {
             "$ref": "#/components/schemas/ForecastState"
+          },
+          "forecast_editable": {
+            "type": "boolean",
+            "title": "Forecast Editable"
           }
         },
         "type": "object",
@@ -7217,7 +7221,8 @@
           "coverage_since_unix_s",
           "coverage_scope",
           "team_attribution_available",
-          "forecast"
+          "forecast",
+          "forecast_editable"
         ],
         "title": "AdminUsage"
       },

@@ -4,7 +4,7 @@ import { readAPIResponse } from './apiResponse';
 import './adminDashboard.css';
 
 type Forecast={hours:number;runs:number;rate_percent:number;interval_minutes:number;running_since:number|null;projected_hours:number};
-type Usage={measured_runs:number;physics_compute_hours:number;coverage_since_unix_s:number|null;coverage_scope:string;forecast:Forecast};
+type Usage={measured_runs:number;physics_compute_hours:number;coverage_since_unix_s:number|null;coverage_scope:string;forecast:Forecast;forecast_editable?:boolean};
 const format=new Intl.NumberFormat(undefined,{maximumFractionDigits:5});
 const empty={hours:'0',runs:'0',rate_percent:'0',interval_minutes:'60'};
 const forecastFields=(forecast:Forecast)=>({
@@ -109,6 +109,7 @@ export default function AdminDashboard(){
           </section>
           <section className="v-admin-panel" aria-labelledby="forecast-title">
             <p className="v-admin-kicker">PROJECTION</p><h2 id="forecast-title">Usage forecast</h2>
+            {usage.forecast_editable===false?<p>Saving a forecast requires persistent storage. Measured usage is available from the current runtime.</p>:<>
             <dl className="v-admin-totals"><div><dt>Projected hours</dt><dd>{format.format(usage.forecast.projected_hours)}</dd></div>
               <div><dt>Projected runs</dt><dd>{format.format(usage.forecast.runs)}</dd></div></dl>
             <form onSubmit={event=>{event.preventDefault();edit('save');}} className="v-admin-form">
@@ -122,7 +123,7 @@ export default function AdminDashboard(){
                   <button type="button" disabled={busy} onClick={event=>{if(event.currentTarget.form?.reportValidity())edit('start');}}>Start growth</button>}
                 <button type="button" disabled={busy} onClick={()=>edit('reset')}>Reset to measured baseline</button>
               </div>
-            </form>
+            </form></>}
           </section>
         </div>
         {error&&<p role="alert" className="v-admin-inline-error">{error}</p>}
