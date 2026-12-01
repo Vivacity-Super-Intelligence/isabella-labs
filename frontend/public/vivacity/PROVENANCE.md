@@ -17,3 +17,8 @@ geometry and a synthesized soundtrack. Their motions and branching imagery
 are not physics experiment results. Model licenses are in `cinematic-licenses/`.
 The source revisions, rebuild process, and limits are in
 `docs/ISABELLA_CINEMATIC.md` in this repository.
+
+`operator-panda.webp` is a static illustration rendered in MuJoCo 3.15 from the
+vendored Franka Emika Panda model at its home keyframe. It uses visual geometry
+only, with a 124° azimuth and −15° elevation. The transparent silhouette comes
+from MuJoCo's segmentation render. The adjacent Panda license applies.

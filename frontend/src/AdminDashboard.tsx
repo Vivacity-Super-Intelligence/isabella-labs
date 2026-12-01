@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowUpRight, ArrowClockwise } from '@phosphor-icons/react';
+import { ArrowUpRight, ArrowClockwise, ArrowRight, Eye, EyeSlash, LockSimple, SignOut, StackSimple, Timer } from '@phosphor-icons/react';
 import { readAPIResponse } from './apiResponse';
 import './adminDashboard.css';
 
@@ -26,6 +26,7 @@ export default function AdminDashboard(){
   const [accessCheck,setAccessCheck]=useState(0);
   const [busy,setBusy]=useState(false);
   const [password,setPassword]=useState('');
+  const [passwordVisible,setPasswordVisible]=useState(false);
   const [error,setError]=useState('');
   const [note,setNote]=useState('');
   const [values,setValues]=useState(empty);
@@ -68,6 +69,7 @@ export default function AdminDashboard(){
     void perform(async()=>{
       await request<void>(paths.login,{password},'POST');
       setPassword('');
+      setPasswordVisible(false);
       apply(await request<Usage>(paths.usage));
     });
   }
@@ -82,52 +84,121 @@ export default function AdminDashboard(){
     });
   }
   return <main className="v-admin">
-    <header className="v-admin-masthead"><a href="/" className="v-admin-wordmark" aria-label="Vivacity home">VIVACITY</a>
-      <span>OPERATIONS / PRIVATE</span>
-      {usage&&<button type="button" disabled={busy} onClick={()=>{void perform(async()=>{await request(paths.logout,undefined,'POST');setUsage(null);});}}>Sign out</button>}
-    </header>
-    {!ready?<p role="status" className="v-admin-loading">Checking dashboard access…</p>:!usage?
-      <section className="v-admin-login"><p className="v-admin-kicker">RESTRICTED ACCESS</p><h1>Operator console</h1>
-        {unavailable?<div className="v-admin-unavailable">
-          <p role="alert" className="v-admin-inline-error">{error}</p>
-          <button type="button" onClick={()=>{setReady(false);setError('');setUnavailable(false);setAccessCheck(value=>value+1);}}>Check access again</button>
-        </div>:<form onSubmit={signIn}><label>Dashboard password<input type="password" autoComplete="current-password" required maxLength={512}
-          value={password} onChange={event=>setPassword(event.target.value)}/></label>
-        <button type="submit" disabled={busy}>{busy?'Signing in…':'Open dashboard'} <ArrowUpRight aria-hidden size={16}/></button>
-        {error&&<p role="alert" className="v-admin-inline-error">{error}</p>}</form>}
-      </section>:
-      <div className="v-admin-body">
-        <h1>Simulation usage</h1>
-        <div className="v-admin-usage">
-          <section className="v-admin-panel" aria-labelledby="measured-title">
-            <div className="v-admin-usage-header"><div><p className="v-admin-kicker">RECORDED ACTIVITY</p><h2 id="measured-title">Measured usage</h2></div>
-              <button type="button" aria-label="Refresh measured usage" disabled={busy} onClick={()=>{void perform(async()=>{setUsage(await request<Usage>(paths.usage));setNote('Measured usage refreshed.');});}}><ArrowClockwise aria-hidden/></button></div>
-            <dl className="v-admin-totals"><div><dt>Physics compute hours</dt><dd>{format.format(usage.physics_compute_hours)}</dd></div>
-              <div><dt>Simulation runs</dt><dd>{format.format(usage.measured_runs)}</dd></div></dl>
-            <p>{usage.coverage_since_unix_s?('Records since '+new Date(usage.coverage_since_unix_s*1000).toLocaleDateString()+'. '):'No qualifying records retained yet. '}{usage.coverage_scope}</p>
-            <h3>Customers &amp; pay-as-you-go teams</h3><p>Verified team attribution is unavailable.</p>
-          </section>
-          <section className="v-admin-panel" aria-labelledby="forecast-title">
-            <p className="v-admin-kicker">PROJECTION</p><h2 id="forecast-title">Usage forecast</h2>
-            {usage.forecast_editable===false?<p>Saving a forecast requires persistent storage. Measured usage is available from the current runtime.</p>:<>
-            <dl className="v-admin-totals"><div><dt>Projected hours</dt><dd>{format.format(usage.forecast.projected_hours)}</dd></div>
-              <div><dt>Projected runs</dt><dd>{format.format(usage.forecast.runs)}</dd></div></dl>
-            <form onSubmit={event=>{event.preventDefault();edit('save');}} className="v-admin-form">
-              <label>Starting hours<input type="number" required min={0} max={1e12} step="any" value={values.hours} onChange={event=>setValues({...values,hours:event.target.value})}/></label>
-              <label>Forecast runs<input type="number" required min={0} max={1e12} step={1} value={values.runs} onChange={event=>setValues({...values,runs:event.target.value})}/></label>
-              <label>Growth (%)<input type="number" required min={0} max={100} step="any" value={values.rate_percent} onChange={event=>setValues({...values,rate_percent:event.target.value})}/></label>
-              <label>Frequency<select value={values.interval_minutes} onChange={event=>setValues({...values,interval_minutes:event.target.value})}><option value="1">Every minute</option><option value="60">Every hour</option></select></label>
-              <div className="v-admin-actions">
-                <button type="submit" disabled={busy}>Save forecast</button>
-                {usage.forecast.running_since!=null?<button type="button" disabled={busy} onClick={()=>edit('pause')}>Pause growth</button>:
-                  <button type="button" disabled={busy} onClick={event=>{if(event.currentTarget.form?.reportValidity())edit('start');}}>Start growth</button>}
-                <button type="button" disabled={busy} onClick={()=>edit('reset')}>Reset to measured baseline</button>
-              </div>
-            </form></>}
-          </section>
+    <div className="v-admin-shell">
+      <header className="v-admin-masthead">
+        <a href="/" className="v-admin-wordmark" aria-label="Vivacity home">VIVACITY</a>
+        <div className="v-admin-mast-actions">
+          <span className="v-admin-access"><LockSimple aria-hidden size={15}/> Private console</span>
+          {usage&&<button type="button" className="v-admin-signout" disabled={busy} onClick={()=>{
+            void perform(async()=>{await request(paths.logout,undefined,'POST');setUsage(null);});
+          }}><SignOut aria-hidden size={17}/> Sign out</button>}
         </div>
-        {error&&<p role="alert" className="v-admin-inline-error">{error}</p>}
-        <p role="status">{note}</p>
-      </div>}
+      </header>
+      {!usage?
+        <section className="v-admin-gate" aria-labelledby="admin-title">
+          <div className="v-admin-login">
+            <div className="v-admin-login-content">
+              <h1 id="admin-title">Operator<br/>console<span>.</span></h1>
+              <p className="v-admin-intro">Sign in to review Vivacity’s simulation usage.</p>
+              {!ready?<p role="status" className="v-admin-loading">Checking dashboard access…</p>:
+                unavailable?<div className="v-admin-unavailable">
+                  <p role="alert" className="v-admin-inline-error">{error}</p>
+                  <button type="button" onClick={()=>{setReady(false);setError('');setUnavailable(false);setAccessCheck(value=>value+1);}}>
+                    <ArrowClockwise aria-hidden size={17}/> Check access again
+                  </button>
+                </div>:<form onSubmit={signIn}>
+                  <label htmlFor="operator-password">Dashboard password</label>
+                  <div className="v-admin-password">
+                    <input id="operator-password" type={passwordVisible?'text':'password'} autoComplete="current-password"
+                      required maxLength={512} value={password} onChange={event=>setPassword(event.target.value)}/>
+                    <button type="button" className="v-admin-reveal" aria-label={passwordVisible?'Hide password':'Show password'}
+                      onClick={()=>setPasswordVisible(value=>!value)}>
+                      {passwordVisible?<EyeSlash aria-hidden size={19}/>:<Eye aria-hidden size={19}/>}
+                    </button>
+                  </div>
+                  {error&&<p role="alert" className="v-admin-inline-error">{error}</p>}
+                  <button className="v-admin-primary" type="submit" disabled={busy}>
+                    {busy?'Signing in…':'Open dashboard'} <span><ArrowRight aria-hidden size={18}/></span>
+                  </button>
+                </form>}
+            </div>
+          </div>
+          <OperatorModel/>
+        </section>:
+        <div className="v-admin-body">
+          <section className="v-admin-hero" aria-labelledby="admin-title">
+            <div className="v-admin-hero-copy">
+              <h1 id="admin-title">Simulation<br/>usage<span>.</span></h1>
+              <p className="v-admin-intro">Run totals and physics compute time from the Vivacity runtime.</p>
+            </div>
+            <OperatorModel/>
+          </section>
+          <div className="v-admin-feedback">
+            {error&&<p role="alert" className="v-admin-inline-error">{error}</p>}
+            <p role="status">{note}</p>
+          </div>
+          <div className="v-admin-usage">
+            <section className="v-admin-panel v-admin-measured" aria-labelledby="measured-title">
+              <div className="v-admin-usage-header">
+                <h2 id="measured-title">Measured usage</h2>
+                <button type="button" aria-label="Refresh measured usage" disabled={busy} onClick={()=>{
+                  void perform(async()=>{setUsage(await request<Usage>(paths.usage));setNote('Measured usage refreshed.');});
+                }}><ArrowClockwise aria-hidden size={18}/> Refresh</button>
+              </div>
+              <dl className="v-admin-totals">
+                <div><dt><StackSimple aria-hidden size={18}/> Simulation runs</dt><dd>{format.format(usage.measured_runs)}</dd></div>
+                <div><dt><Timer aria-hidden size={18}/> Physics compute hours</dt><dd>{format.format(usage.physics_compute_hours)}</dd></div>
+              </dl>
+              <div className="v-admin-coverage">
+                {usage.coverage_since_unix_s?
+                  <p>Records since <time dateTime={new Date(usage.coverage_since_unix_s*1000).toISOString()}>
+                    {new Date(usage.coverage_since_unix_s*1000).toLocaleDateString()}
+                  </time></p>:
+                  <div className="v-admin-empty">
+                    <p>No qualifying records retained yet.</p>
+                    <a href="/workspace">Open robotics workspace <ArrowUpRight aria-hidden size={16}/></a>
+                  </div>}
+                <details><summary>How these totals are measured</summary><p>{usage.coverage_scope}</p></details>
+              </div>
+            </section>
+            <section className="v-admin-panel v-admin-forecast" aria-labelledby="forecast-title">
+              <div className="v-admin-usage-header">
+                <h2 id="forecast-title">Usage forecast</h2>
+                {usage.forecast_editable===false&&<span className="v-admin-badge"><LockSimple aria-hidden size={14}/> Read-only</span>}
+              </div>
+              {usage.forecast_editable===false?
+                <p className="v-admin-forecast-note">Saving a forecast requires persistent storage.</p>:<>
+                <dl className="v-admin-totals">
+                  <div><dt>Projected hours</dt><dd>{format.format(usage.forecast.projected_hours)}</dd></div>
+                  <div><dt>Projected runs</dt><dd>{format.format(usage.forecast.runs)}</dd></div>
+                </dl>
+                <form onSubmit={event=>{event.preventDefault();edit('save');}} className="v-admin-form">
+                  <label>Starting hours<input type="number" required min={0} max={1e12} step="any" value={values.hours} onChange={event=>setValues({...values,hours:event.target.value})}/></label>
+                  <label>Forecast runs<input type="number" required min={0} max={1e12} step={1} value={values.runs} onChange={event=>setValues({...values,runs:event.target.value})}/></label>
+                  <label>Growth (%)<input type="number" required min={0} max={100} step="any" value={values.rate_percent} onChange={event=>setValues({...values,rate_percent:event.target.value})}/></label>
+                  <label>Frequency<select value={values.interval_minutes} onChange={event=>setValues({...values,interval_minutes:event.target.value})}><option value="1">Every minute</option><option value="60">Every hour</option></select></label>
+                  <div className="v-admin-actions">
+                    <button type="submit" disabled={busy}>Save forecast</button>
+                    {usage.forecast.running_since!=null?<button type="button" disabled={busy} onClick={()=>edit('pause')}>Pause growth</button>:
+                      <button type="button" disabled={busy} onClick={event=>{if(event.currentTarget.form?.reportValidity())edit('start');}}>Start growth</button>}
+                    <button type="button" disabled={busy} onClick={()=>edit('reset')}>Reset to measured baseline</button>
+                  </div>
+                </form></>}
+              <div className="v-admin-team">
+                <h3>Customers &amp; pay-as-you-go teams</h3>
+                <p>Verified team attribution is unavailable.</p>
+              </div>
+            </section>
+          </div>
+        </div>}
+    </div>
   </main>;
+}
+
+function OperatorModel(){
+  return <figure className="v-admin-model">
+    <div className="v-admin-drawing" aria-hidden="true"/>
+    <img src="/vivacity/operator-panda.webp" alt="" width={643} height={678} draggable={false}/>
+    <figcaption>Franka Emika Panda <span aria-hidden="true">/</span> MuJoCo model</figcaption>
+  </figure>;
 }
