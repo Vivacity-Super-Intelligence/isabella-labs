@@ -16,7 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-VERSION = '0.2.1'
+VERSION = '0.3.0'
 DEFAULT_RUNTIME = 'https://demo.tryvivacity.com/runtime'
 HISTORY_SCHEMA = 'vivacity.cli-history/1.0'
 ACTIVE = {'active', 'stopping'}
@@ -235,8 +235,11 @@ def open_replay(identifier):
     if os.name != 'nt' or not sys.stdout.isatty():
         return False
     try:
+        environment = os.environ.copy()
+        if environment.get('TERM') == 'dumb':
+            environment.pop('TERM')
         subprocess.Popen([sys.executable, '-m', 'vivacity_cli', 'replay', identifier, '--hold'],
-                         creationflags=subprocess.CREATE_NEW_CONSOLE)
+                         creationflags=subprocess.CREATE_NEW_CONSOLE, env=environment)
         return True
     except OSError:
         return False
@@ -355,7 +358,7 @@ def interface():
     replay = sub.add_parser('replay', help='show the latest or a selected measured trajectory in ASCII')
     replay.add_argument('id', nargs='?', default='latest', help='experiment ID or unique prefix')
     replay.add_argument('--file', type=Path, help='workspace branch JSON downloaded from the browser')
-    replay.add_argument('--view', default='xz', choices=('xz', 'xy'), help='side (xz) or overhead (xy)')
+    replay.add_argument('--view', default='iso', choices=('iso', 'xz', 'xy'), help='3D angle (iso), side (xz), or overhead (xy)')
     replay.add_argument('--speed', type=float, default=1.0, help='playback speed multiplier')
     replay.add_argument('--hold', action='store_true', help=argparse.SUPPRESS)
     return cli

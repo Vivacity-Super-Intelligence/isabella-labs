@@ -145,3 +145,48 @@ def test_cloth_uses_cloth_configuration(monkeypatch):
 
     monkeypatch.setattr(cli, 'RuntimeClient', Client)
     assert cli.main(['run', 'cloth', '--no-replay']) == 1
+
+
+
+def test_replay_fills_terminal_animates_and_restores_screen(monkeypatch):
+    from io import StringIO
+    import os
+
+    monkeypatch.syspath_prepend(str(CLI_PATH.parent))
+    import vivacity_replay as replay
+    frames = [{'time': t, 'phase': phase, 'end_effector': [.4, y, .24],
+               'cube_position': [.4, y, .22], 'placement_position': [.4, .25, .026],
+               'body_transforms': [{'name': 'link0', 'position': [0, 0, 0]},
+                                   {'name': 'link1', 'position': [.05, y, .43]}]}
+              for t, y, phase in [(0., -.25, 'lift'), (.5, 0., 'transport'), (1., .25, 'release')]]
+    document = replay.prepare(frames, source='recorded MuJoCo', evaluation={'success': True})
+    midway = replay.blend_frame(document['frames'][0], document['frames'][1], .5)
+    assert midway['object'] == [.4, -.125, .22]
+
+    class Terminal(StringIO):
+        def isatty(self):
+            return True
+
+    clock = [0.]
+
+    def sleep(seconds):
+        clock[0] += seconds
+
+    terminal = Terminal()
+    monkeypatch.setenv('NO_COLOR', '1')
+    monkeypatch.setenv('TERM', 'xterm')
+    monkeypatch.setattr(replay.sys, 'stdout', terminal)
+    monkeypatch.setattr(replay.os, 'system', lambda command: None)
+    monkeypatch.setattr(replay.time, 'monotonic', lambda: clock[0])
+    monkeypatch.setattr(replay.time, 'sleep', sleep)
+    monkeypatch.setattr(replay.shutil, 'get_terminal_size', lambda *args: os.terminal_size((121, 41)))
+    replay.play(document, fps=24)
+    content = terminal.getvalue()
+    assert content.startswith('\x1b[?1049h\x1b[?25l')
+    assert content.endswith('\x1b[0m\x1b[?25h\x1b[?1049l')
+    images = content.split('\x1b[H')[1:]
+    assert len(images) >= 24
+    first = images[0].splitlines()
+    assert len(first) == 40
+    assert all(len(row) == 120 for row in first)
+    assert '[O]' in content and 'PLACE' in content and 'RELEASE OBJECT' in content

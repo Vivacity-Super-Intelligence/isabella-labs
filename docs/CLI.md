@@ -40,9 +40,11 @@ vivacity replay EXPERIMENT_ID --view xy --speed 2
 vivacity replay --file "C:\Users\Your Name\Downloads\vivacity-branch.json"
 ```
 
-The last example reads an **Export JSON** download from the workspace. The
-terminal projects recorded positions onto X/Z or X/Y and displays joints, the
-measured tool path, the object and the task target when those are present.
+The last example reads an **Export JSON** download from the workspace. On an
+interactive terminal, replay fills the window using a 24 fps presentation clock
+and adapts when the window is resized. The angled view shows the arm, gripper,
+object, pickup and destination. Captions come from the recorded task phases.
+Use `--view xz` for a side view or `--view xy` for an overhead view.
 The CLI history export is a summary archive and does not contain replay frames.
 
 ## Import your browser history
