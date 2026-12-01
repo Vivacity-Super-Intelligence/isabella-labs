@@ -6,6 +6,11 @@ import './adminDashboard.css';
 type Forecast={hours:number;runs:number;rate_percent:number;interval_minutes:number;running_since:number|null;projected_hours:number};
 type Usage={measured_runs:number;physics_compute_hours:number;coverage_since_unix_s:number|null;coverage_scope:string;forecast:Forecast;forecast_editable?:boolean};
 const format=new Intl.NumberFormat(undefined,{maximumFractionDigits:5});
+const date=new Intl.DateTimeFormat(undefined,{dateStyle:'medium'});
+const clock=new Intl.DateTimeFormat(undefined,{timeStyle:'medium',hourCycle:'h23'});
+const formatHours=(hours:number)=>hours>0&&hours<0.00001
+  ? '<'+format.format(0.00001)
+  : format.format(hours);
 const empty={hours:'0',runs:'0',rate_percent:'0',interval_minutes:'60'};
 const forecastFields=(forecast:Forecast)=>({
   hours:String(forecast.hours),runs:String(forecast.runs),
@@ -20,7 +25,11 @@ async function request<T>(path:string,body?:object,method='GET'):Promise<T>{
   return await readAPIResponse(response) as T;
 }
 export default function AdminDashboard(){
-  const [usage,setUsage]=useState<Usage|null>(null);
+  const [usageSnapshot,setUsageSnapshot]=useState<{usage:Usage;receivedAt:Date}|null>(null);
+  const usage=usageSnapshot?.usage;
+  function setUsage(next:Usage|null){
+    setUsageSnapshot(next===null?null:{usage:next,receivedAt:new Date()});
+  }
   const [ready,setReady]=useState(false);
   const [unavailable,setUnavailable]=useState(false);
   const [accessCheck,setAccessCheck]=useState(0);
@@ -125,41 +134,49 @@ export default function AdminDashboard(){
           </div>
           <OperatorModel/>
         </section>:
-        <div className="v-admin-body">
-          <section className="v-admin-hero" aria-labelledby="admin-title">
-            <div className="v-admin-hero-copy">
-              <h1 id="admin-title">Simulation<br/>usage<span>.</span></h1>
-              <p className="v-admin-intro">Run totals and physics compute time from the Vivacity runtime.</p>
+        <div className="v-admin-telemetry">
+          <header className="v-admin-telemetry-title">
+            <h1>Simulation usage</h1>
+            <a className="v-admin-workspace-link" href="/workspace">
+              Open robotics workspace <ArrowUpRight aria-hidden size={16}/>
+            </a>
+          </header>
+          <section aria-labelledby="measured-title">
+            <div className="v-admin-telemetry-bar">
+              <h2 id="measured-title">Measured usage</h2>
+              <div className="v-admin-telemetry-actions">
+                {usageSnapshot&&<p>Last read <time dateTime={usageSnapshot.receivedAt.toISOString()}>
+                  {clock.format(usageSnapshot.receivedAt)}
+                </time></p>}
+                <button type="button" aria-label="Refresh measured usage" disabled={busy} onClick={()=>{
+                  void perform(async()=>{setUsage(await request<Usage>(paths.usage));setNote('Measured usage refreshed.');});
+                }}><ArrowClockwise aria-hidden size={18}/> Refresh</button>
+              </div>
             </div>
-            <OperatorModel/>
+            <dl className="v-admin-instruments">
+              <div className="v-admin-run-meter">
+                <dt><StackSimple aria-hidden size={20}/> Simulation runs</dt>
+                <dd>{format.format(usage.measured_runs)}</dd>
+              </div>
+              <div className="v-admin-hour-meter">
+                <dt><Timer aria-hidden size={20}/> Physics compute hours</dt>
+                <dd>{formatHours(usage.physics_compute_hours)}<small aria-hidden="true">h</small></dd>
+              </div>
+            </dl>
           </section>
           <div className="v-admin-feedback">
             {error&&<p role="alert" className="v-admin-inline-error">{error}</p>}
             <p role="status">{note}</p>
           </div>
-          <div className="v-admin-usage">
-            <section className="v-admin-panel v-admin-measured" aria-labelledby="measured-title">
-              <div className="v-admin-usage-header">
-                <h2 id="measured-title">Measured usage</h2>
-                <button type="button" aria-label="Refresh measured usage" disabled={busy} onClick={()=>{
-                  void perform(async()=>{setUsage(await request<Usage>(paths.usage));setNote('Measured usage refreshed.');});
-                }}><ArrowClockwise aria-hidden size={18}/> Refresh</button>
-              </div>
-              <dl className="v-admin-totals">
-                <div><dt><StackSimple aria-hidden size={18}/> Simulation runs</dt><dd>{format.format(usage.measured_runs)}</dd></div>
-                <div><dt><Timer aria-hidden size={18}/> Physics compute hours</dt><dd>{format.format(usage.physics_compute_hours)}</dd></div>
-              </dl>
-              <div className="v-admin-coverage">
-                {usage.coverage_since_unix_s?
-                  <p>Records since <time dateTime={new Date(usage.coverage_since_unix_s*1000).toISOString()}>
-                    {new Date(usage.coverage_since_unix_s*1000).toLocaleDateString()}
-                  </time></p>:
-                  <div className="v-admin-empty">
-                    <p>No qualifying records retained yet.</p>
-                    <a href="/workspace">Open robotics workspace <ArrowUpRight aria-hidden size={16}/></a>
-                  </div>}
-                <details><summary>How these totals are measured</summary><p>{usage.coverage_scope}</p></details>
-              </div>
+          <div className="v-admin-breakdown">
+            <section className="v-admin-panel v-admin-coverage" aria-labelledby="coverage-title">
+              <h2 id="coverage-title">Record coverage</h2>
+              {usage.coverage_since_unix_s!==null?
+                <p>Records since <time dateTime={new Date(usage.coverage_since_unix_s*1000).toISOString()}>
+                  {date.format(new Date(usage.coverage_since_unix_s*1000))}
+                </time></p>:
+                <p>No qualifying records retained yet.</p>}
+              <details><summary>How these totals are measured</summary><p>{usage.coverage_scope}</p></details>
             </section>
             <section className="v-admin-panel v-admin-forecast" aria-labelledby="forecast-title">
               <div className="v-admin-usage-header">
@@ -167,7 +184,7 @@ export default function AdminDashboard(){
                 {usage.forecast_editable===false&&<span className="v-admin-badge"><LockSimple aria-hidden size={14}/> Read-only</span>}
               </div>
               {usage.forecast_editable===false?
-                <p className="v-admin-forecast-note">Saving a forecast requires persistent storage.</p>:<>
+                <p className="v-admin-forecast-note">Persistent storage is required to save forecasts.</p>:<>
                 <dl className="v-admin-totals">
                   <div><dt>Projected hours</dt><dd>{format.format(usage.forecast.projected_hours)}</dd></div>
                   <div><dt>Projected runs</dt><dd>{format.format(usage.forecast.runs)}</dd></div>
@@ -184,10 +201,10 @@ export default function AdminDashboard(){
                     <button type="button" disabled={busy} onClick={()=>edit('reset')}>Reset to measured baseline</button>
                   </div>
                 </form></>}
-              <div className="v-admin-team">
-                <h3>Customers &amp; pay-as-you-go teams</h3>
-                <p>Verified team attribution is unavailable.</p>
-              </div>
+            </section>
+            <section className="v-admin-panel v-admin-team" aria-labelledby="team-title">
+              <h2 id="team-title">Customers &amp; teams</h2>
+              <p>Verified team attribution is unavailable.</p>
             </section>
           </div>
         </div>}

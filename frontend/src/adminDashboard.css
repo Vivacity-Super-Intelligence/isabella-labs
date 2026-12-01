@@ -105,8 +105,7 @@
   font-weight: 550;
 }
 
-.v-admin-gate,
-.v-admin-hero {
+.v-admin-gate {
   display: grid;
   grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
   gap: 5px;
@@ -116,8 +115,7 @@
   background: #191d17;
 }
 .v-admin-gate { margin-top: clamp(10px, 3vh, 36px); }
-.v-admin-login,
-.v-admin-hero-copy {
+.v-admin-login {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -250,83 +248,144 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-.v-admin-hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); }
-.v-admin-hero-copy { padding-block: clamp(26px, 3.5vw, 52px); }
-.v-admin-hero h1 { font-size: clamp(3.25rem, 6.4vw, 6.2rem); }
-.v-admin-hero .v-admin-intro { margin: 19px 0 0; max-width: 39ch; }
-.v-admin-hero .v-admin-model img { width: auto; max-width: 70%; height: clamp(155px, 17vw, 245px); }
-.v-admin-feedback > p:empty { display: none; }
-.v-admin-feedback > p:not(:empty) { margin-top: 12px; }
-.v-admin-usage {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr);
-  gap: 14px;
-  margin-top: 14px;
+.v-admin-telemetry {
+  --admin-telemetry-accent: #deff79;
+  padding-top: clamp(21px, 5vh, 60px);
 }
-.v-admin-panel {
-  min-width: 0;
-  padding: clamp(16px, 2.35vw, 32px);
-  border-radius: 14px;
-  border: 1px solid var(--admin-line);
-  background: var(--admin-panel);
+.v-admin-telemetry-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px 24px;
+  padding-bottom: clamp(17px, 3.2vw, 38px);
+  border-bottom: 1px solid var(--admin-line);
 }
+.v-admin-telemetry-title h1 {
+  font-size: clamp(2.55rem, 6.2vw, 6.25rem);
+  line-height: 1;
+  letter-spacing: -.075em;
+}
+.v-admin-workspace-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--admin-telemetry-accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: .9rem;
+  font-weight: 560;
+}
+.v-admin-telemetry-bar,
+.v-admin-telemetry-actions,
 .v-admin-usage-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 16px;
 }
+.v-admin-telemetry-bar { margin-block: 15px 11px; }
+.v-admin-telemetry-actions p {
+  font: 450 .75rem/1.45 var(--admin-mono);
+  font-variant-numeric: tabular-nums;
+}
+.v-admin-telemetry-actions time { color: var(--admin-ink); white-space: nowrap; }
 .v-admin h2 {
   color: var(--admin-ink);
-  font-size: clamp(1.18rem, 2vw, 1.48rem);
+  font-size: clamp(1.1rem, 2vw, 1.43rem);
   font-weight: 620;
-  letter-spacing: -.04em;
+  letter-spacing: -.034em;
 }
-.v-admin-totals {
+.v-admin-instruments {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0,1fr));
-  column-gap: 18px;
-  margin: 15px 0 20px;
-  padding: 16px 0;
-  border-block: 1px solid var(--admin-line);
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap: 8px;
+  padding: 7px;
+  margin: 0;
+  border: 1px solid #3b4234;
+  border-radius: 15px;
+  background: #1a1e16;
 }
-.v-admin-totals > div + div {
-  border-inline-start: 1px solid var(--admin-line);
-  padding-inline-start: 17px;
+.v-admin-instruments > div {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(16px, 4vw, 43px);
+  min-width: 0;
+  padding: clamp(16px, 3.15vw, 44px);
+  border-radius: 10px;
+  overflow: hidden;
 }
-.v-admin-totals dt {
+.v-admin-run-meter { background: var(--admin-telemetry-accent); color: #17210c; }
+.v-admin-hour-meter {
+  border: 1px solid #3c4832;
+  background: #1c2319;
+  color: #ecf4e4;
+}
+.v-admin-instruments > div::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 56%;
+  height: 78%;
+  z-index: -1;
+  opacity: .48;
+  pointer-events: none;
+  background: repeating-linear-gradient(137deg, transparent 0 9px, var(--meter-trace) 9px 10px);
+  mask-image: linear-gradient(120deg, transparent 26%, #000 100%);
+}
+.v-admin-run-meter { --meter-trace: #5e782a65; }
+.v-admin-hour-meter { --meter-trace: #a7be7f42; }
+.v-admin-instruments dt {
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: var(--admin-muted);
-  font-size: .84rem;
+  gap: 10px;
+  font-size: clamp(.86rem, 1.45vw, 1.04rem);
+  font-weight: 650;
 }
-.v-admin-totals dt svg { flex: none; color: var(--admin-accent); }
-.v-admin-totals dd {
-  margin-top: 8px;
-  color: var(--admin-ink);
-  font: 520 clamp(1.65rem, 4.3vw, 4.05rem)/1.05 var(--admin-mono);
+.v-admin-instruments dt svg { flex: none; }
+.v-admin-instruments dd {
+  margin: 0;
+  font: 525 clamp(3.7rem, 18cqw, 9rem)/.88 var(--admin-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -.08em;
+  letter-spacing: -.075em;
   overflow-wrap: anywhere;
 }
-.v-admin-coverage p, .v-admin-forecast p { font-size: .9rem; }
-.v-admin-empty a,
+.v-admin-instruments small {
+  margin-inline-start: .5em;
+  color: #afc2a2;
+  font-size: .25em;
+  letter-spacing: 0;
+}
+.v-admin-feedback > p:empty { display: none; }
+.v-admin-feedback > p:not(:empty) { margin: 12px 0; }
+.v-admin-feedback > p[role=status] { font-size: .86rem; color: var(--admin-telemetry-accent); }
+.v-admin-breakdown {
+  display: grid;
+  grid-template-columns: minmax(0,.95fr) minmax(0,1.35fr) minmax(0,1fr);
+  margin-top: clamp(16px, 2.6vw, 30px);
+  border-block: 1px solid var(--admin-line);
+}
+.v-admin-panel {
+  min-width: 0;
+  padding: clamp(16px, 2vw, 26px);
+}
+.v-admin-panel + .v-admin-panel { border-inline-start: 1px solid var(--admin-line); }
+.v-admin-panel p { margin-top: 8px; font-size: .89rem; }
+.v-admin-coverage time { white-space: nowrap; color: var(--admin-ink); }
 .v-admin summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+  display: list-item;
+  cursor: pointer;
+  padding-block: 11px;
   min-height: 44px;
   font-size: .865rem;
-  font-weight: 560;
+  color: var(--admin-telemetry-accent);
 }
-.v-admin-empty a {
-  color: var(--admin-accent);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.v-admin summary { display: list-item; cursor: pointer; line-height: 44px; color: var(--admin-muted); }
 .v-admin details[open] p { margin: 1px 0 8px; }
 .v-admin-badge {
   display: inline-flex;
@@ -339,39 +398,54 @@
   font: 500 .7rem/1.3 var(--admin-mono);
   white-space: nowrap;
 }
-.v-admin p.v-admin-forecast-note { margin-top: 13px; }
-.v-admin-team { margin-top: 22px; padding-top: 15px; border-top: 1px solid var(--admin-line); }
-.v-admin-team h3 { font-size: .95rem; color: var(--admin-ink); font-weight: 600; }
-.v-admin-team p { margin-top: 5px; }
-.v-admin-forecast .v-admin-totals dd { font-size: clamp(1.35rem, 2.5vw, 2.5rem); }
-.v-admin-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.v-admin-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  column-gap: 14px;
+  margin: 14px 0;
+  padding: 13px 0;
+  border-block: 1px solid var(--admin-line);
+}
+.v-admin-totals dt { color: var(--admin-muted); font-size: .82rem; }
+.v-admin-totals dd {
+  margin-top: 5px;
+  color: var(--admin-ink);
+  font: 500 clamp(1.3rem, 2.5vw, 2.1rem)/1.15 var(--admin-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.v-admin-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
 .v-admin-actions { display: flex; flex-wrap: wrap; gap: 7px; grid-column: 1/-1; }
 
+@media (max-width: 900px) {
+  .v-admin-breakdown { grid-template-columns: minmax(0,1fr); }
+  .v-admin-panel + .v-admin-panel {
+    border-inline-start: 0;
+    border-top: 1px solid var(--admin-line);
+  }
+}
 @media (max-width: 760px) {
   .v-admin-masthead { min-height: 65px; }
-  .v-admin-gate,
-  .v-admin-hero,
-  .v-admin-usage { grid-template-columns: minmax(0,1fr); }
-  .v-admin-gate { margin-top: 3px; }
+  .v-admin-gate { grid-template-columns: minmax(0,1fr); margin-top: 3px; }
   .v-admin-login { min-height: 0; padding: 27px 21px; }
   .v-admin-gate .v-admin-model { min-height: 220px; }
   .v-admin-model img { width: auto; max-width: 68%; height: 166px; }
   .v-admin-model figcaption { bottom: 16px; left: 16px; max-width: calc(100% - 32px); }
   .v-admin-drawing { inset: 9px; }
-  .v-admin-hero-copy { padding: 24px 20px 20px; }
-  .v-admin-hero .v-admin-model { min-height: 145px; }
-  .v-admin-hero .v-admin-model img { height: 110px; }
-  .v-admin-hero .v-admin-model figcaption { font-size: .62rem; bottom: 12px; }
   .v-admin p.v-admin-intro { margin: 16px 0 22px; }
-  .v-admin-hero p.v-admin-intro { margin-bottom: 0; }
+}
+@media (max-width: 560px) {
+  .v-admin-telemetry-title { gap: 6px; }
+  .v-admin-instruments,
+  .v-admin-breakdown { grid-template-columns: minmax(0,1fr); }
+  .v-admin-instruments dd { font-size: clamp(3.1rem,16cqw,6rem); }
+  .v-admin-instruments > div { min-height: 132px; }
+  .v-admin-telemetry-actions { gap: 8px; }
 }
 @media (max-width: 435px) {
   .v-admin-mast-actions:has(.v-admin-signout) .v-admin-access { display: none; }
-  .v-admin-totals { gap: 8px; }
-  .v-admin-totals > div + div { padding-inline-start: 10px; }
-  .v-admin-totals dt { font-size: .79rem; }
-  .v-admin-totals dt svg { width: 14px; }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .v-admin *, .v-admin *::before, .v-admin *::after {
     animation-duration: 0s !important;
